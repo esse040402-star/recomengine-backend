@@ -159,7 +159,8 @@ async def recalculate_recommendations(
             "physical", "strategy", "exploration", "emotion", "comfort", "competition"
         )]
         platform_fit = score_row.get("platform_fit") or {}
-        prefs = {"platforms": platform_fit.get("selected", [])}
+        # New sessions persist all recommendation preferences; older rows contain selected platforms only.
+        prefs = platform_fit if "platforms" in platform_fit else {"platforms": platform_fit.get("selected", [])}
         games = await games_repo.load_all_games("id,title,genres,tags,platforms")
         feedback = await _load_feedback(uid)
         trait_vectors = await feedback_store.load_game_trait_vectors()
