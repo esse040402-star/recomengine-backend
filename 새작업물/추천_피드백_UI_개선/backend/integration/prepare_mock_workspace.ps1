@@ -10,7 +10,8 @@ if (Test-Path $workspace) {
     Remove-Item $workspace -Recurse -Force
 }
 Write-Host "[1/5] 기존 프로젝트를 별도 검증본으로 복사합니다..." -ForegroundColor Cyan
-Copy-Item $sourceProject $workspace -Recurse
+$null = & robocopy $sourceProject $workspace /E /XD .git .venv venv node_modules dist __pycache__ bak /XF .env .env.local .env.production .env.development
+if ($LASTEXITCODE -ge 8) { throw "검증본 복사 실패 (robocopy exit=$LASTEXITCODE)" }
 
 function Replace-ExactlyOnce([string]$Path, [string]$Old, [string]$New) {
     $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
