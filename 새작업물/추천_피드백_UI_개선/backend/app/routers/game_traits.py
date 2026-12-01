@@ -11,7 +11,12 @@ from app.services.paging import collect_pages
 router = APIRouter(prefix="/api/admin/game-traits", tags=["admin (게임 특성 데이터)"])
 
 
-@router.post("/rebuild", dependencies=[Depends(require_admin)])
+@router.post("/rebuild", dependencies=[Depends(require_admin)], **docs.spec(
+    "게임 6축 특성 점수 재생성",
+    "games의 장르·태그와 game_trait_tag_rules를 이용해 게임별 physical/strategy/exploration/emotion/comfort/competition 점수를 만들고 game_trait_scores에 upsert합니다. ADMIN_TOKEN이 필요합니다.",
+    {"games": 1343, "trait_rows": 8058, "saved": 8058},
+    errors=(403, 503),
+))
 async def rebuild_game_trait_scores():
     """현재 games + game_trait_tag_rules를 기준으로 모든 게임의 6축 점수를 재생성한다."""
     try:
