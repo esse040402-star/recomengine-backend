@@ -18,3 +18,6 @@ export const recalculateFeedbackRecommendations = sessionId =>
   request(`/api/feedback/recalculate/${encodeURIComponent(sessionId)}`, {
     method: 'POST'
   });
+
+export const recalculateLatestFeedbackRecommendations = () =>
+  request('/api/feedback/recalculate-latest', { method: 'POST' });
