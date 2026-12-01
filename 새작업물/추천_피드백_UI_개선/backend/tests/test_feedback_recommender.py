@@ -86,3 +86,16 @@ def test_database_trait_vectors_override_tag_heuristics():
     )
     assert by_id(liked, "action-2")["match_score"] > by_id(baseline, "action-2")["match_score"]
     assert by_id(liked, "action-2")["algorithm_version"] == "axis-tag-v2-feedback-trait-data"
+
+
+def test_trait_vector_allows_candidate_without_matching_tags():
+    games = [
+        {"id": "anchor", "title": "Anchor", "genres": ["Action"], "tags": [], "platforms": ["PC"]},
+        {"id": "untagged", "title": "Untagged", "genres": [], "tags": [], "platforms": ["PC"]},
+    ]
+    vectors = {
+        "anchor": [90, 50, 50, 50, 50, 50],
+        "untagged": [88, 50, 50, 50, 50, 50],
+    }
+    rows = recommend_with_feedback(AXES, games, PREFS, [], limit=10, trait_vectors=vectors)
+    assert "untagged" in {row["game_id"] for row in rows}
