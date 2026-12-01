@@ -16,7 +16,7 @@ function Replace-ExactlyOnce([string]$Path, [string]$Old, [string]$New) {
     $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
     $count = ([regex]::Matches($raw, [regex]::Escape($Old))).Count
     if ($count -ne 1) { throw "패치 기준 문자열이 정확히 1개가 아닙니다: $Path (count=$count)" }
-    Set-Content -LiteralPath $Path -Value $raw.Replace($Old, $New) -Encoding UTF8
+    Set-Content -LiteralPath $Path -Value ($raw.Replace($Old, $New)) -Encoding UTF8
 }
 
 Write-Host "[2/5] 새 라우터와 서비스 파일을 추가합니다..." -ForegroundColor Cyan
