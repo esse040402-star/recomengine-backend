@@ -216,3 +216,24 @@ async def recalculate_recommendations(
         raise
     except Exception as exc:
         raise HTTPException(503, "피드백을 반영한 추천을 다시 계산하지 못했어요.") from exc
+
+@router.post("/recalculate/latest")
+async def recalculate_latest_recommendations(
+    user_id: str | None = Depends(optional_user_id),
+):
+    """현재 로그인 사용자의 가장 최근 완료 세션을 찾아 피드백으로 재계산한다."""
+    uid = _require_user(user_id)
+    try:
+        latest = await run(
+            lambda: get_supabase().table("diagnosis_sessions").select("id")
+            .eq("user_id", uid).eq("status", "completed")
+            .order("completed_at", desc=True).limit(1).execute()
+        )
+        if not latest.data:
+            return {"refreshed": False, "session_id": None, "recommendations": []}
+        result = await recalculate_recommendations(UUID(latest.data[0]["id"]), uid)
+        return {"refreshed": True, **result}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(503, "최근 추천을 피드백으로 갱신하지 못했어요.") from exc
