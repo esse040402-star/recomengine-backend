@@ -1,9 +1,19 @@
-// One feedback record per game: replacing a choice never stacks another weight change.
+// Keep the legacy fields consumed by preferenceEngine while storing the clearer UI choice.
 export function toggleFeedback(previous = {}, choice, reason = '') {
-  if (!choice) return { ...previous, choice: null, reason: '', updatedAt: new Date().toISOString() };
+  const sentiment = ({
+    not_fit: 'uninterested',
+    dislike: 'disliked',
+    like: 'liked',
+    great_fit: 'liked'
+  })[choice] || null;
+  const excluded = choice === 'exclude';
   return {
-    choice,
-    reason: choice === 'exclude' ? reason : '',
+    ...previous,
+    choice: choice || null,
+    reason: excluded ? reason : '',
+    sentiment,
+    played: excluded && reason === 'already_played',
+    hidden: excluded,
     updatedAt: new Date().toISOString()
   };
 }
