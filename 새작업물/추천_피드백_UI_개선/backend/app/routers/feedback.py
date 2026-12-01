@@ -49,6 +49,39 @@ async def _load_feedback(user_id: str) -> list[dict]:
         raise HTTPException(503, "게임 피드백을 불러오지 못했어요.") from exc
 
 
+@router.put("/steam/{steam_app_id}")
+async def save_game_feedback_by_steam_app_id(
+    steam_app_id: int,
+    body: GameFeedbackIn,
+    user_id: str | None = Depends(optional_user_id),
+):
+    """프론트 카탈로그의 Steam App ID를 DB games.id로 변환해 저장한다."""
+    uid = _require_user(user_id)
+    result = await run(
+        lambda: get_supabase().table("games").select("id")
+        .eq("steam_app_id", steam_app_id).limit(1).execute()
+    )
+    if not result.data:
+        raise HTTPException(404, "Steam App ID에 해당하는 게임이 DB에 없습니다.")
+    return await save_game_feedback(UUID(result.data[0]["id"]), body, uid)
+
+
+@router.delete("/steam/{steam_app_id}")
+async def delete_game_feedback_by_steam_app_id(
+    steam_app_id: int,
+    user_id: str | None = Depends(optional_user_id),
+):
+    """프론트 카탈로그의 Steam App ID를 DB games.id로 변환해 삭제한다."""
+    uid = _require_user(user_id)
+    result = await run(
+        lambda: get_supabase().table("games").select("id")
+        .eq("steam_app_id", steam_app_id).limit(1).execute()
+    )
+    if not result.data:
+        return {"ok": True, "deleted": False}
+    return await delete_game_feedback(UUID(result.data[0]["id"]), uid)
+
+
 @router.get("/games", **docs.spec(
     "내 게임 피드백 조회",
     "로그인한 사용자 본인의 게임별 최신 피드백을 조회합니다. 게임마다 한 행만 반환합니다.",
