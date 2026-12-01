@@ -1,14 +1,13 @@
-"""사용자 피드백과 DB의 게임 6축 특성 점수를 반영하는 순수 추천 함수.
-
-피드백은 사용자·게임당 한 행이며 매번 원본 설문 축 + 현재 피드백 전체로 계산한다.
-기존 추천 점수에 증분을 더하지 않아 재계산해도 가중치가 중복 누적되지 않는다.
-"""
+"""사용자 피드백과 DB 게임 6축 특성 점수를 반영하는 추천 함수."""
 from __future__ import annotations
 
 from app.services.recommender import (
     AXES,
+    AXIS_LABELS,
     LOW_SPEC_BONUS,
     LOW_SPEC_TOKENS,
+    _avoided,
+    _platform_ok,
     game_vector,
     match_score,
     recommend,
@@ -47,13 +46,7 @@ def recommend_with_feedback(
     limit: int = 10,
     trait_vectors: dict[str, list[float]] | None = None,
 ) -> list[dict]:
-    """설문 기반 추천에 현재 DB 특성 점수와 피드백을 반영한다.
-
-    - game_trait_scores가 있으면 기존 태그 휴리스틱보다 DB의 6축 벡터를 우선 사용
-    - like/dislike: 기준 게임의 6축 벡터 방향으로 사용자 축을 18% 이동
-    - great_fit/not_fit: 유사 게임에 최대 ±12점(전체 합산 ±20점) 반영
-    - exclude: 해당 게임 ID만 제외
-    """
+    """원본 설문 축 + 현재 피드백 전체를 기준으로 매번 다시 계산한다."""
     rows = [row for row in (feedback_rows or []) if isinstance(row, dict)]
     vectors = trait_vectors or {}
     if not rows and not vectors:
@@ -65,19 +58,17 @@ def recommend_with_feedback(
         choice = row.get("choice")
         game_id = str(row.get("game_id") or "")
         game = game_by_id.get(game_id)
-        if choice not in FEATURE_CHOICES | SIMILAR_CHOICES | {EXCLUDED_CHOICE} or not game:
-            continue
-        anchors.append((game_id, choice, _vector_for(game, vectors)))
+        if choice in FEATURE_CHOICES | SIMILAR_CHOICES | {EXCLUDED_CHOICE} and game:
+            anchors.append((game_id, choice, _vector_for(game, vectors)))
 
     feature_deltas: list[list[float]] = []
     for _, choice, vector in anchors:
-        if choice not in FEATURE_CHOICES:
-            continue
-        direction = 1.0 if choice == "like" else -1.0
-        feature_deltas.append([
-            direction * (vector[i] - float(user_axes[i]))
-            for i in range(len(AXES))
-        ])
+        if choice in FEATURE_CHOICES:
+            direction = 1.0 if choice == "like" else -1.0
+            feature_deltas.append([
+                direction * (vector[i] - float(user_axes[i]))
+                for i in range(len(AXES))
+            ])
 
     adjusted_axes = [float(value) for value in user_axes]
     if feature_deltas:
@@ -88,41 +79,63 @@ def recommend_with_feedback(
         ]
 
     excluded_ids = {game_id for game_id, choice, _ in anchors if choice == EXCLUDED_CHOICE}
-    candidates = [game for game in games if str(game.get("id")) not in excluded_ids]
-
-    scored = recommend(adjusted_axes, candidates, prefs, limit=max(len(candidates), limit))
     anchor_feedback = [
         (choice, vector)
         for _, choice, vector in anchors
         if choice in SIMILAR_CHOICES
     ]
+    top_axes = sorted(range(len(AXES)), key=lambda i: adjusted_axes[i], reverse=True)[:2]
+    wanted_platforms = [p for p in prefs.get("platforms", []) if isinstance(p, str)]
+    avoid = [a for a in prefs.get("avoid", []) if isinstance(a, str)]
 
-    adjusted: list[dict] = []
-    for item in scored:
-        game = game_by_id.get(str(item["game_id"]))
-        if not game:
+    # trait_vectors에 점수가 있는 게임은 태그 매칭이 없어도 후보에 포함한다.
+    # 기존 recommend()는 매칭 태그가 없으면 제외하므로 DB 특성 데이터의 장점을 잃을 수 있다.
+    scored: list[dict] = []
+    for game in games:
+        game_id = str(game.get("id"))
+        if game_id in excluded_ids:
+            continue
+        if not _platform_ok(game.get("platforms") or [], wanted_platforms) or _avoided(game, avoid):
             continue
 
-        candidate_vector = _vector_for(game, vectors)
-        score = float(item["match_score"])
-        if str(game.get("id")) in vectors:
-            score = match_score(adjusted_axes, candidate_vector)
-            tags = {str(tag).lower() for tag in (game.get("genres") or []) + (game.get("tags") or [])}
-            if prefs.get("lowSpec") and tags & LOW_SPEC_TOKENS:
-                score = min(100.0, round(score + LOW_SPEC_BONUS, 1))
+        vector = _vector_for(game, vectors)
+        _, matched = game_vector(game)
+        has_trait_vector = (
+            isinstance(vectors.get(game_id), list)
+            and len(vectors[game_id]) == len(AXES)
+        )
+        if not matched and not has_trait_vector:
+            continue
+
+        score = match_score(adjusted_axes, vector)
+        tags = {str(tag).lower() for tag in (game.get("genres") or []) + (game.get("tags") or [])}
+        if prefs.get("lowSpec") and tags & LOW_SPEC_TOKENS:
+            score = min(100.0, round(score + LOW_SPEC_BONUS, 1))
 
         delta = 0.0
         for choice, anchor_vector in anchor_feedback:
-            sim = _similarity(candidate_vector, anchor_vector)
-            delta += (12.0 * sim) if choice == "great_fit" else (-12.0 * sim)
+            similarity = _similarity(vector, anchor_vector)
+            delta += 12.0 * similarity if choice == "great_fit" else -12.0 * similarity
         score = round(_clamp(score + _clamp(delta, -20.0, 20.0)), 1)
 
-        reason = item["reason"]
+        key_tags = [
+            tag for tag in matched
+            if any(AXES[index] in __import__("app.services.recommender", fromlist=["SIGNALS"]).SIGNALS[tag.lower()]
+                   for index in top_axes)
+        ]
+        reason_tags = (key_tags or matched)[:4]
+        axis_names = " · ".join(AXIS_LABELS[AXES[index]] for index in top_axes)
+        reason = (
+            f"{axis_names} 성향과 {', '.join(reason_tags[:3])} 요소가 잘 맞아요."
+            if reason_tags else f"{axis_names} 성향과 게임 6축 특성 데이터가 잘 맞아요."
+        )
         if rows:
             reason += " (내 게임 피드백 반영)"
-        adjusted.append({
-            **item,
+
+        scored.append({
+            "game_id": game_id,
             "match_score": score,
+            "matched_tags": reason_tags,
             "reason": reason,
             "algorithm_version": (
                 "axis-tag-v2-feedback-trait-data" if vectors and rows
@@ -131,7 +144,7 @@ def recommend_with_feedback(
             ),
         })
 
-    adjusted.sort(key=lambda item: item["match_score"], reverse=True)
-    for rank, item in enumerate(adjusted[:limit], start=1):
+    scored.sort(key=lambda item: item["match_score"], reverse=True)
+    for rank, item in enumerate(scored[:limit], start=1):
         item["rank"] = rank
-    return adjusted[:limit]
+    return scored[:limit]
