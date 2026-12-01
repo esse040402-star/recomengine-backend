@@ -124,7 +124,11 @@ def recommend_with_feedback(
             **item,
             "match_score": score,
             "reason": reason,
-            "algorithm_version": "axis-tag-v2-feedback-trait-data" if vectors else "axis-tag-v2-feedback",
+            "algorithm_version": (
+                "axis-tag-v2-feedback-trait-data" if vectors and rows
+                else "axis-tag-v2-trait-data" if vectors
+                else "axis-tag-v2-feedback"
+            ),
         })
 
     adjusted.sort(key=lambda item: item["match_score"], reverse=True)
