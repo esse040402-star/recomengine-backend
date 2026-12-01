@@ -58,10 +58,9 @@ export function feedbackDialog(ctx, id) {
       {reasons}
       <p className="feedback-note">같은 게임에서 선택을 바꾸면 이전 피드백을 새 선택으로 교체해 저장합니다.</p>
     </div>,
-    <>{hasSaved
-      ? ctx.btn('피드백 삭제', 'feedback-clear', 'btn ghost', `data-id="${id}"`)
-      : ctx.btn('취소', 'close', 'btn ghost')}
-      {ctx.btn('선택 저장', 'feedback-save', 'btn primary', `data-id="${id}"`)}
+    <>{ctx.btn('선택 취소', 'close', 'btn ghost')}
+      {hasSaved ? ctx.btn('피드백 삭제', 'feedback-clear', 'btn ghost', `data-id="${id}"`) : null}
+      {ctx.btn('완료', 'feedback-save', 'btn primary', `data-id="${id}"`)}
     </>
   );
 }
