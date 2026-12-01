@@ -2,7 +2,8 @@ import { toggleFeedback, clearFeedback } from '../services/feedbackService';
 import {
   getGameFeedback,
   saveGameFeedback,
-  deleteGameFeedback
+  deleteGameFeedback,
+  recalculateLatestFeedbackRecommendations
 } from '../services/gameFeedbackApi';
 
 const legacyChoice = { uninterested: 'not_fit', disliked: 'dislike', liked: 'like' };
@@ -71,6 +72,12 @@ export function feedbackActions(c) {
             choice: draft.choice,
             reason: draft.choice === 'exclude' ? draft.reason : null
           });
+          try {
+            const refreshed = await recalculateLatestFeedbackRecommendations();
+            if (refreshed.refreshed) c.setUI({ feedbackRecommendations: refreshed.recommendations });
+          } catch (refreshError) {
+            c.toast('피드백은 저장했지만 추천 재계산은 실패했어요. 잠시 후 다시 시도해 주세요.');
+          }
         }
 
         c.dispatch({
@@ -91,6 +98,12 @@ export function feedbackActions(c) {
         if (c.auth?.user) {
           if (!game?.app) throw new Error('이 게임의 Steam App ID를 찾을 수 없어요.');
           await deleteGameFeedback(game.app);
+          try {
+            const refreshed = await recalculateLatestFeedbackRecommendations();
+            if (refreshed.refreshed) c.setUI({ feedbackRecommendations: refreshed.recommendations });
+          } catch (refreshError) {
+            c.toast('피드백은 삭제했지만 추천 재계산은 실패했어요. 잠시 후 다시 시도해 주세요.');
+          }
         }
         c.patch({ feedback: clearFeedback(c.state.feedback || {}, id) });
         c.closeDialog();
