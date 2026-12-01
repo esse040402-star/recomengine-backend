@@ -52,7 +52,7 @@ def test_feedback_exclusion_reason_validation():
 
 def test_feedback_api_resolves_frontend_steam_app_id():
     with TestClient(app) as client:
-        game = client.get("/api/games", params={"q": "hades"}).json()["items"][0]
+        game = client.get("/api/games", params={"q": "Elden Ring"}).json()["items"][0]
         detail = client.get(f"/api/games/{game['id']}").json()
         steam_app_id = detail["steam_app_id"]
         assert steam_app_id is not None
