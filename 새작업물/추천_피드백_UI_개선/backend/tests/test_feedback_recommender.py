@@ -69,3 +69,20 @@ def test_recalculation_is_idempotent_from_same_feedback_state():
     first = recommend_with_feedback(AXES, GAMES, PREFS, feedback, limit=10)
     second = recommend_with_feedback(AXES, GAMES, PREFS, feedback, limit=10)
     assert first == second
+
+def test_database_trait_vectors_override_tag_heuristics():
+    vectors = {
+        "action-1": [10, 50, 50, 50, 50, 50],
+        "action-2": [10, 50, 50, 50, 50, 50],
+        "cozy-1": [50, 50, 50, 50, 90, 50],
+        "strategy-1": [50, 90, 50, 50, 50, 50],
+    }
+    baseline = recommend_with_feedback(AXES, GAMES, PREFS, [], limit=10, trait_vectors=vectors)
+    liked = recommend_with_feedback(
+        AXES, GAMES, PREFS,
+        [{"game_id": "action-1", "choice": "like"}],
+        limit=10,
+        trait_vectors=vectors,
+    )
+    assert by_id(liked, "action-2")["match_score"] > by_id(baseline, "action-2")["match_score"]
+    assert by_id(liked, "action-2")["algorithm_version"] == "axis-tag-v2-feedback-trait-data"
