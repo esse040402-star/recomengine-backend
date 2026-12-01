@@ -1,0 +1,14 @@
+--- a/app/routers/sessions.py
++++ b/app/routers/sessions.py
+@@
+-from app.services.recommender import AXES, recommend
++from app.services.recommender import AXES
++from app.services.feedback_recommender import recommend_with_feedback
++from app.services.feedback_store import list_for_user
+@@
+-    recs = [{**r, "session_id": sid} for r in recommend(body.axes, games, body.prefs, limit=10)]
++    feedback_rows = await list_for_user(session["user_id"]) if session.get("user_id") else []
++    recs = [
++        {**r, "session_id": sid}
++        for r in recommend_with_feedback(body.axes, games, body.prefs, feedback_rows, limit=10)
++    ]
