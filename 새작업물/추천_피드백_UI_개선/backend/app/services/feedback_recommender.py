@@ -48,8 +48,8 @@ def recommend_with_feedback(
         if choice not in FEATURE_CHOICES | SIMILAR_CHOICES | {EXCLUDED_CHOICE} or not game:
             continue
         vector, matched = game_vector(game)
-        if matched:
-            anchors.append((game_id, choice, vector))
+        # Exclusion must work even when the game's tags are not mapped to any trait axis.
+        anchors.append((game_id, choice, vector))
 
     # 특성 피드백은 기준 설문 축에서 매번 다시 계산한다(기존 점수에 누적하지 않음).
     feature_deltas: list[list[float]] = []
