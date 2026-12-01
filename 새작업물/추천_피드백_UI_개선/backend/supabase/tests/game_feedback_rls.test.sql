@@ -1,6 +1,6 @@
 begin;
 
-select plan(7);
+select plan(9);
 
 select ok(
   (select relrowsecurity from pg_class where oid = 'public.game_feedback'::regclass),
@@ -23,8 +23,18 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('service_role', 'public.game_feedback', 'insert,update,delete'),
-  'service_role can write game_feedback'
+  has_table_privilege('service_role', 'public.game_feedback', 'insert'),
+  'service_role can insert game_feedback'
+);
+
+select ok(
+  has_table_privilege('service_role', 'public.game_feedback', 'update'),
+  'service_role can update game_feedback'
+);
+
+select ok(
+  has_table_privilege('service_role', 'public.game_feedback', 'delete'),
+  'service_role can delete game_feedback'
 );
 
 select ok(
