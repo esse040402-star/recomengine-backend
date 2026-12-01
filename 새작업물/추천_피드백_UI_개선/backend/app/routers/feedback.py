@@ -217,7 +217,7 @@ async def recalculate_recommendations(
     except Exception as exc:
         raise HTTPException(503, "피드백을 반영한 추천을 다시 계산하지 못했어요.") from exc
 
-@router.post("/recalculate/latest")
+@router.post("/recalculate-latest")
 async def recalculate_latest_recommendations(
     user_id: str | None = Depends(optional_user_id),
 ):
