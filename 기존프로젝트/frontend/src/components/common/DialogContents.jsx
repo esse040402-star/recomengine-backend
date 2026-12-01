@@ -1,4 +1,5 @@
 import React from 'react';
+import '../../styles/feedback.css';
 import { ActionButton, GameImage, Field, FieldArea, Form, Select, Anchor } from '../../components/common/Elements.jsx';
 export function restartDialog(ctx) {
   return ctx.openDialog('설문을 처음부터 다시 시작할까요?', <div className={"dialog-body reset-summary"}><p>{"첫 7문항부터 새로운 추천을 받을 수 있어요."}</p><div className={"reset-scope"}><strong>{"초기화되는 내용"}</strong><p>{"7·28·30문항의 완료한 답변과 진행 중인 답변, 추천 조건"}</p></div><div className={"reset-retained"}><>{ctx.icon('BookmarkCheck')}{"프로필·찜한 게임·작성한 평가는 유지됩니다."}</></div></div>, <>{ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('설문 초기화하고 시작', 'confirm-restart', 'btn danger')}</>);
@@ -63,7 +64,7 @@ export function feedbackDialog(ctx, id) {
       {React.Children.toArray(options.map(([value, label, sub, effect]) => ctx.btn(<><span className={"feedback-option-copy"}><strong>{label}</strong><span>{sub}</span></span><span className={"feedback-option-effect"}>{effect}</span></>, 'feedback-draft-choice', 'feedback-option', `data-id="${id}" data-value="${value}" aria-pressed="${selected === value}"`)))}
     </div>
     {selected === 'exclude' ? <section className={"feedback-reasons"} aria-labelledby={"feedback-reason-title"}><h4 id={"feedback-reason-title"}>추천에서 제외하는 이유를 알려주세요.</h4><p>선택한 이유는 이 게임을 제외하는 데에만 사용돼요.</p><div className={"feedback-reason-options"}>{React.Children.toArray([['already_played','이미 플레이한 게임이에요.'],['not_interested','관심 없는 게임이에요.']].map(([value,label]) => ctx.btn(label,'feedback-reason','feedback-reason',`data-id="${id}" data-value="${value}" aria-pressed="${reason === value}"`)))}</div></section> : ''}
-    <p className={"feedback-note"}>피드백은 이 게임에 대한 선택으로 저장됩니다. 같은 게임에서 선택을 바꾸면 이전 선택을 새 선택으로 교체해 중복 적용되지 않도록 합니다.</p>
+    <p className={"feedback-note"}>같은 게임에서 선택을 바꾸면 이전 피드백을 새 선택으로 교체해 저장합니다.</p>
   </div>, <>{saved.choice || saved.sentiment || saved.played || saved.hidden ? ctx.btn('피드백 삭제', 'feedback-clear', 'btn ghost', `data-id="${id}"`) : ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('선택 저장', 'feedback-save', 'btn primary', `data-id="${id}"`)}</>);
 }
 export function accountDialog(ctx, signup = false) {
