@@ -1,5 +1,5 @@
 import React from 'react';
-import '../styles/feedback.css';
+import '../../styles/feedback.css';
 
 export function feedbackDialog(ctx, id) {
   const game = ctx.game(id);
