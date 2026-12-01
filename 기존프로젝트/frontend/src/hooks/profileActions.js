@@ -2,8 +2,10 @@ import {toggleFeedback} from '../services/feedbackService';
 export function profileActions(c){const form=id=>c.forms.current[id],valid=id=>form(id)?.reportValidity(),data=id=>new FormData(form(id));return {
  'mode':({value})=>c.patch({mode:value}), 'dismiss-banner':()=>c.patch({bannerDismissed:true}),
  'save':({id})=>{c.dispatch({type:'save-game',id});c.toast(c.state.saved.includes(id)?'찜한 게임에서 뺐어요.':'찜한 게임에 담았어요.');},
- 'game-feedback':({id})=>c.showDialog('feedbackDialog',{id}),
- 'feedback-choice':({id,value})=>{c.dispatch({type:'feedback',id,feedback:toggleFeedback(c.state.feedback[id],value)});c.toast('취향 피드백을 추천에 반영했어요.');},
+ 'game-feedback':({id})=>{const saved=c.state.feedback[id]||{};const legacy={uninterested:'not_fit',disliked:'dislike',liked:'like'};c.showDialog('feedbackDialog',{id},{choice:saved.choice||legacy[saved.sentiment]||(saved.played||saved.hidden?'exclude':null),reason:saved.reason||(saved.played?'already_played':saved.hidden?'not_interested':'')});},
+ 'feedback-draft-choice':({value})=>c.setUI({dialogDraft:{...c.dialogDraft,choice:value,reason:value==='exclude'?c.dialogDraft.reason:''}}),
+ 'feedback-reason':({value})=>c.setUI({dialogDraft:{...c.dialogDraft,reason:value}}),
+ 'feedback-save':({id})=>{const draft=c.dialogDraft||{};if(!draft.choice)return c.toast('피드백 항목을 선택해주세요.');if(draft.choice==='exclude'&&!draft.reason)return c.toast('추천에서 제외하는 이유를 선택해주세요.');const previous=c.state.feedback[id]||{};c.dispatch({type:'feedback',id,feedback:toggleFeedback(previous,draft.choice,draft.reason)});c.closeDialog();c.toast('게임 피드백을 저장했어요.');},
  'feedback-clear':({id})=>{const feedback={...c.state.feedback};delete feedback[id];c.patch({feedback});c.closeDialog();},
  'filters':()=>c.showDialog('filtersDialog'),
  'apply-filters':()=>{const f=data('filter-form');c.patch({filters:{platforms:f.getAll('platforms'),avoid:f.getAll('avoid')}});c.closeDialog();},
