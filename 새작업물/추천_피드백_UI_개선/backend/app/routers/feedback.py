@@ -162,9 +162,12 @@ async def recalculate_recommendations(
         prefs = {"platforms": platform_fit.get("selected", [])}
         games = await games_repo.load_all_games("id,title,genres,tags,platforms")
         feedback = await _load_feedback(uid)
+        trait_vectors = await feedback_store.load_game_trait_vectors()
         recs = [
             {**item, "session_id": sid}
-            for item in recommend_with_feedback(axes, games, prefs, feedback, limit=10)
+            for item in recommend_with_feedback(
+                axes, games, prefs, feedback, limit=10, trait_vectors=trait_vectors
+            )
         ]
 
         def persist():
