@@ -10,6 +10,7 @@ from app.main import app
 def test_feedback_api_requires_login_and_replaces_one_row():
     with TestClient(app) as client:
         assert client.get("/api/feedback/games").status_code == 401
+        assert client.post("/api/feedback/recalculate-latest").status_code == 401
         games = client.get("/api/games", params={"limit": 1}).json()["items"]
         game_id = games[0]["id"]
         alice = {"Authorization": "Bearer mock-feedback-alice"}
@@ -69,3 +70,16 @@ def test_feedback_api_resolves_frontend_steam_app_id():
 
         deleted = client.delete(f"/api/feedback/steam/{steam_app_id}", headers=alice)
         assert deleted.status_code == 200 and deleted.json()["deleted"] is True
+
+def test_recalculate_latest_is_a_safe_noop_without_completed_session():
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/feedback/recalculate-latest",
+            headers={"Authorization": "Bearer mock-feedback-no-session"},
+        )
+        assert response.status_code == 200
+        assert response.json() == {
+            "refreshed": False,
+            "session_id": None,
+            "recommendations": [],
+        }
