@@ -3,6 +3,8 @@
 - [기존프로젝트](기존프로젝트/)
 ## 로컬 AI · 팀원 테스트 (최신)
 
+- [Gemma 대화 추천 개선본 (12-01) — 고친 내용·켜는 법](새작업물/Gemma_대화추천_개선_261201/README.md)
+- [대화 추천 개선본 zip 바로 다운로드](https://github.com/esse040402-star/recomengine-backend/releases/download/gemma-chat-improve-261201/RecomEngine_gemma_chat_261201.zip)
 - [Gemma 4 12B 설치 및 Cloudflare 연결 안내](새작업물/Gemma_로컬AI_팀원테스트/README.md)
 - [AI.zip — 공통 테스트 통합본 바로 다운로드](https://github.com/esse040402-star/recomengine-backend/releases/download/gemma-team-context-fix/AI.zip)
 - [배포 페이지 및 변경 내용](https://github.com/esse040402-star/recomengine-backend/releases/tag/gemma-team-context-fix)
