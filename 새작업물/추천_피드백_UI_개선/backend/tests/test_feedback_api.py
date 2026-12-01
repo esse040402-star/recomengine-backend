@@ -48,3 +48,24 @@ def test_feedback_exclusion_reason_validation():
             f"/api/feedback/games/{game_id}", headers=alice,
             json={"choice": "like", "reason": "already_played"},
         ).status_code == 422
+
+def test_feedback_api_resolves_frontend_steam_app_id():
+    with TestClient(app) as client:
+        game = client.get("/api/games", params={"q": "hades"}).json()["items"][0]
+        detail = client.get(f"/api/games/{game['id']}").json()
+        steam_app_id = detail["steam_app_id"]
+        assert steam_app_id is not None
+        alice = {"Authorization": "Bearer mock-feedback-steam-id"}
+
+        saved = client.put(
+            f"/api/feedback/steam/{steam_app_id}",
+            headers=alice,
+            json={"choice": "great_fit"},
+        )
+        assert saved.status_code == 200
+        rows = client.get("/api/feedback/games", headers=alice).json()["items"]
+        row = next(item for item in rows if item["game_id"] == game["id"])
+        assert row["games"]["steam_app_id"] == steam_app_id
+
+        deleted = client.delete(f"/api/feedback/steam/{steam_app_id}", headers=alice)
+        assert deleted.status_code == 200 and deleted.json()["deleted"] is True
