@@ -1,6 +1,9 @@
 --- a/app/routers/sessions.py
 +++ b/app/routers/sessions.py
 @@
+-        "platform_fit": {"selected": body.prefs.get("platforms", [])},
++        "platform_fit": body.prefs,
+@@
 -from app.services.recommender import AXES, recommend
 +from app.services.recommender import AXES
 +from app.services.feedback_recommender import recommend_with_feedback
