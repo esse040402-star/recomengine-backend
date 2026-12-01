@@ -65,6 +65,7 @@ export function feedbackActions(c) {
 
       const game = c.game(id);
       const previous = c.state.feedback?.[id] || {};
+      let refreshFailed = false;
       try {
         if (c.auth?.user) {
           if (!game?.app) throw new Error('이 게임의 Steam App ID를 찾을 수 없어요.');
@@ -76,7 +77,7 @@ export function feedbackActions(c) {
             const refreshed = await recalculateLatestFeedbackRecommendations();
             if (refreshed.refreshed) c.setUI({ feedbackRecommendations: refreshed.recommendations });
           } catch (refreshError) {
-            c.toast('피드백은 저장했지만 추천 재계산은 실패했어요. 잠시 후 다시 시도해 주세요.');
+            refreshFailed = true;
           }
         }
 
@@ -86,7 +87,9 @@ export function feedbackActions(c) {
           feedback: toggleFeedback(previous, draft.choice, draft.reason)
         });
         c.closeDialog();
-        c.toast(c.auth?.user ? '게임 피드백을 서버에 저장했어요.' : '게임 피드백을 이 기기에 저장했어요.');
+        c.toast(refreshFailed
+          ? '피드백은 서버에 저장했지만 추천 재계산은 실패했어요. 잠시 후 다시 시도해 주세요.'
+          : c.auth?.user ? '게임 피드백을 서버에 저장했어요.' : '게임 피드백을 이 기기에 저장했어요.');
       } catch (error) {
         c.toast(error.message || '게임 피드백을 저장하지 못했어요.');
       }
@@ -94,6 +97,7 @@ export function feedbackActions(c) {
 
     'feedback-clear': async ({ id }) => {
       const game = c.game(id);
+      let refreshFailed = false;
       try {
         if (c.auth?.user) {
           if (!game?.app) throw new Error('이 게임의 Steam App ID를 찾을 수 없어요.');
@@ -102,12 +106,14 @@ export function feedbackActions(c) {
             const refreshed = await recalculateLatestFeedbackRecommendations();
             if (refreshed.refreshed) c.setUI({ feedbackRecommendations: refreshed.recommendations });
           } catch (refreshError) {
-            c.toast('피드백은 삭제했지만 추천 재계산은 실패했어요. 잠시 후 다시 시도해 주세요.');
+            refreshFailed = true;
           }
         }
         c.patch({ feedback: clearFeedback(c.state.feedback || {}, id) });
         c.closeDialog();
-        c.toast(c.auth?.user ? '서버에 저장된 피드백을 삭제했어요.' : '이 기기의 피드백을 삭제했어요.');
+        c.toast(refreshFailed
+          ? '피드백은 삭제했지만 추천 재계산은 실패했어요. 잠시 후 다시 시도해 주세요.'
+          : c.auth?.user ? '서버에 저장된 피드백을 삭제했어요.' : '이 기기의 피드백을 삭제했어요.');
       } catch (error) {
         c.toast(error.message || '게임 피드백을 삭제하지 못했어요.');
       }
