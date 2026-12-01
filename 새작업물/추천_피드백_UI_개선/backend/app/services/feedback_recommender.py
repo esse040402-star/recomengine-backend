@@ -6,6 +6,7 @@ from app.services.recommender import (
     AXIS_LABELS,
     LOW_SPEC_BONUS,
     LOW_SPEC_TOKENS,
+    SIGNALS,
     _avoided,
     _platform_ok,
     game_vector,
@@ -120,7 +121,7 @@ def recommend_with_feedback(
 
         key_tags = [
             tag for tag in matched
-            if any(AXES[index] in __import__("app.services.recommender", fromlist=["SIGNALS"]).SIGNALS[tag.lower()]
+            if any(AXES[index] in SIGNALS[tag.lower()]
                    for index in top_axes)
         ]
         reason_tags = (key_tags or matched)[:4]
