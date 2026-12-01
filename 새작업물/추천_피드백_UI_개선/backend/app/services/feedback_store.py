@@ -13,7 +13,6 @@ async def list_for_user(user_id: str) -> list[dict]:
             .select("game_id,choice,reason,updated_at,games(steam_app_id,title)")
             .eq("user_id", user_id)
             .order("game_id")
-            .order("trait_id")
             .range(start, end)
             .execute().data or []
         )
@@ -33,6 +32,7 @@ async def load_game_trait_vectors() -> dict[str, list[float]]:
             lambda start, end: sb.table("game_trait_scores")
             .select("game_id,trait_id,trait_score")
             .order("game_id")
+            .order("trait_id")
             .range(start, end)
             .execute().data or []
         )
