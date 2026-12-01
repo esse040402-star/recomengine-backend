@@ -8,7 +8,7 @@ create table if not exists public.game_feedback (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint game_feedback_reason_check check (
-    (choice = 'exclude' and reason in ('already_played','not_interested'))
+    (choice = 'exclude' and reason is not null and reason in ('already_played','not_interested'))
     or
     (choice <> 'exclude' and reason is null)
   ),
