@@ -8,7 +8,7 @@ TRAIT_KEYS = ("physical", "strategy", "exploration", "emotion", "comfort", "comp
 async def list_for_user(user_id: str) -> list[dict]:
     result = await run(
         lambda: get_supabase().table("game_feedback")
-        .select("game_id,choice,reason,updated_at")
+        .select("game_id,choice,reason,updated_at,games(steam_app_id,title)")
         .eq("user_id", user_id)
         .order("updated_at", desc=True)
         .limit(5000)
