@@ -1,0 +1,8 @@
+--- a/app/main.py
++++ b/app/main.py
+@@
+-from app.routers import account, ai, games, market, sessions, survey, system
++from app.routers import account, ai, feedback, game_traits, games, market, sessions, survey, system
+@@
+ app.include_router(feedback.router)
++app.include_router(game_traits.router)
