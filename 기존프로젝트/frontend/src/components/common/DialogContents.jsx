@@ -40,8 +40,31 @@ export function retake(ctx, kind) {
 export function feedbackDialog(ctx, id) {
   const g = ctx.game(id);
   if (!g) return;
-  const f = ctx.state.feedback?.[id] || {};
-  return ctx.openDialog('이 게임은 어떠셨나요?', <div className={"dialog-body"}><h3>{ctx.esc(g.title)}</h3><div className={"feedback-options"}>{React.Children.toArray([['uninterested', '관심 없음', '비슷한 게임을 덜 추천해요.'], ['disliked', '재미없음', '비슷한 특징의 추천 가중치를 낮춰요.'], ['liked', '재밌음', '비슷한 특징의 게임을 더 추천해요.'], ['played', '이미 플레이함', '이 게임은 추천에서 빼고, 유사 게임은 조금 덜 추천해요.'], ['hidden', '이 게임 추천 안 함', '이 게임만 추천에서 제외해요.']].map(([v, label, sub], itemIndex) => ctx.btn(<><strong>{label}</strong><span>{sub}</span></>, 'feedback-choice', 'feedback-option', `data-id="${id}" data-value="${v}" aria-pressed="${v === 'played' || v === 'hidden' ? !!f[v] : f.sentiment === v}"`)))}</div><p className={"note"}>{"선택 즉시 이 브라우저의 추천 엔진에 저장됩니다. 로고를 눌러 홈으로 돌아가면 갱신된 추천을 볼 수 있어요. 외부 AI 모델로 전송하거나 학습시키지는 않습니다."}</p></div>, <>{ctx.btn('피드백 취소', 'feedback-clear', 'btn ghost', `data-id="${id}"`)}{ctx.btn('완료', 'close', 'btn primary')}</>);
+  const saved = ctx.state.feedback?.[id] || {};
+  const draft = ctx.dialogDraft || {};
+  const selected = draft.choice || ({
+    uninterested: 'not_fit',
+    disliked: 'dislike',
+    liked: 'like',
+    played: 'exclude',
+    hidden: 'exclude'
+  })[saved.sentiment] || (saved.played || saved.hidden ? 'exclude' : null);
+  const reason = draft.reason || saved.reason || (saved.played ? 'already_played' : saved.hidden ? 'not_interested' : '');
+  const options = [
+    ['not_fit', '내 취향에 맞지 않아요', '이 게임과 비슷한 게임이 추천 목록에 덜 나타나도록 해요.', '비슷한 게임 추천 낮추기'],
+    ['dislike', '재미없어요', '이 게임의 특징을 살펴보고, 비슷한 특징에 대한 내 선호도를 낮추는 의견이에요.', '게임 특징 선호도 낮추기'],
+    ['like', '재미있어요!', '이 게임의 특징을 살펴보고, 비슷한 특징에 대한 내 선호도를 높이는 의견이에요.', '게임 특징 선호도 높이기'],
+    ['great_fit', '내 취향에 딱 맞아요!', '이 게임과 비슷한 게임을 더 자주 추천하도록 알려줘요.', '비슷한 게임 추천 높이기'],
+    ['exclude', '이 게임은 추천받고 싶지 않아요', '다른 게임에는 영향을 주지 않고, 이 게임만 추천에서 제외해요.', '이 게임만 추천 제외']
+  ];
+  return ctx.openDialog('추천에 의견 남기기', <div className={"dialog-body feedback-dialog"}>
+    <div className={"feedback-game-name"}><span className={"feedback-eyebrow"}>GAME FEEDBACK</span><h3>{ctx.esc(g.title)}</h3><p>어떤 점을 반영하면 좋을지 알려주세요.</p></div>
+    <div className={"feedback-options"} role={"group"} aria-label={"게임 추천 피드백"}>
+      {React.Children.toArray(options.map(([value, label, sub, effect]) => ctx.btn(<><span className={"feedback-option-copy"}><strong>{label}</strong><span>{sub}</span></span><span className={"feedback-option-effect"}>{effect}</span></>, 'feedback-draft-choice', 'feedback-option', `data-id="${id}" data-value="${value}" aria-pressed="${selected === value}"`)))}
+    </div>
+    {selected === 'exclude' ? <section className={"feedback-reasons"} aria-labelledby={"feedback-reason-title"}><h4 id={"feedback-reason-title"}>추천에서 제외하는 이유를 알려주세요.</h4><p>선택한 이유는 이 게임을 제외하는 데에만 사용돼요.</p><div className={"feedback-reason-options"}>{React.Children.toArray([['already_played','이미 플레이한 게임이에요.'],['not_interested','관심 없는 게임이에요.']].map(([value,label]) => ctx.btn(label,'feedback-reason','feedback-reason',`data-id="${id}" data-value="${value}" aria-pressed="${reason === value}"`)))}</div></section> : ''}
+    <p className={"feedback-note"}>피드백은 이 게임에 대한 선택으로 저장됩니다. 같은 게임에서 선택을 바꾸면 이전 선택을 새 선택으로 교체해 중복 적용되지 않도록 합니다.</p>
+  </div>, <>{saved.choice || saved.sentiment || saved.played || saved.hidden ? ctx.btn('피드백 삭제', 'feedback-clear', 'btn ghost', `data-id="${id}"`) : ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('선택 저장', 'feedback-save', 'btn primary', `data-id="${id}"`)}</>);
 }
 export function accountDialog(ctx, signup = false) {
   return ctx.openDialog(signup ? '회원가입' : '로그인', <Form id={"account-form"} className={"dialog-body"} data-signup={signup}>{signup ? <label className={"field"}><span>{"닉네임"}</span><Field name={"name"} required={true} maxLength={"24"} autoComplete={"nickname"} /></label> : ''}<label className={"field"}><span>{"이메일"}</span><Field name={"email"} type={"email"} required={true} maxLength={"254"} autoComplete={"username"} /></label><label className={"field"}><span>{"비밀번호"}</span><Field name={"password"} type={"password"} required={true} minLength={"8"} maxLength={"128"} autoComplete={signup ? 'new-password' : 'current-password'} /></label><p className={"note"}><>{ctx.apiReady ? '연결된 계정 서버를 통해 로그인합니다.' : '현재 계정 서버가 연결되지 않았습니다. 게스트로 이용할 수 있으며 답변은 이 브라우저에 저장됩니다.'}{signup ? ' 현재 게스트의 답변과 찜한 게임을 새 계정에 저장합니다.' : ''}</></p><p id={"account-error"} role={"alert"}>{ctx.auth.error}</p></Form>, <>{ctx.btn(signup ? '이미 계정이 있어요' : '회원가입', 'account-' + (signup ? 'login' : 'signup'), 'btn ghost')}{ctx.btn(signup ? '가입하고 시작' : '로그인', 'account-submit', 'btn primary', ctx.auth.busy ? 'disabled aria-busy="true"' : '')}</>);
