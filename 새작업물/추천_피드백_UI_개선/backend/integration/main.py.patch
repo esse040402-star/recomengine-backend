@@ -4,5 +4,8 @@
 -from app.routers import account, ai, games, market, sessions, survey, system
 +from app.routers import account, ai, feedback, games, market, sessions, survey, system
 @@
+-    allow_methods=["GET", "POST", "PUT"],
++    allow_methods=["GET", "POST", "PUT", "DELETE"],
+@@
  app.include_router(market.router)
 +app.include_router(feedback.router)
