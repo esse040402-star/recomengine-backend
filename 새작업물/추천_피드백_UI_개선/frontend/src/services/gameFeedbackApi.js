@@ -1,17 +1,16 @@
 import { request } from './transport';
 
-// 로그인 계정의 피드백은 FastAPI를 통해 서버에 저장합니다.
-// 비회원은 기존 브라우저 로컬 저장 흐름을 사용합니다.
+// UI catalog uses Steam App IDs; the backend resolves them to games.id UUIDs.
 export const getGameFeedback = () => request('/api/feedback/games');
 
-export const saveGameFeedback = (gameId, { choice, reason = null }) =>
-  request(`/api/feedback/games/${encodeURIComponent(gameId)}`, {
+export const saveGameFeedback = (steamAppId, { choice, reason = null }) =>
+  request(`/api/feedback/steam/${encodeURIComponent(steamAppId)}`, {
     method: 'PUT',
     body: { choice, reason }
   });
 
-export const deleteGameFeedback = gameId =>
-  request(`/api/feedback/games/${encodeURIComponent(gameId)}`, {
+export const deleteGameFeedback = steamAppId =>
+  request(`/api/feedback/steam/${encodeURIComponent(steamAppId)}`, {
     method: 'DELETE'
   });
 
