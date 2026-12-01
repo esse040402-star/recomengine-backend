@@ -6,15 +6,19 @@ TRAIT_KEYS = ("physical", "strategy", "exploration", "emotion", "comfort", "comp
 
 
 async def list_for_user(user_id: str) -> list[dict]:
-    result = await run(
-        lambda: get_supabase().table("game_feedback")
-        .select("game_id,choice,reason,updated_at,games(steam_app_id,title)")
-        .eq("user_id", user_id)
-        .order("updated_at", desc=True)
-        .limit(5000)
-        .execute()
-    )
-    return result.data or []
+    def fetch():
+        sb = get_supabase()
+        return collect_pages(
+            lambda start, end: sb.table("game_feedback")
+            .select("game_id,choice,reason,updated_at,games(steam_app_id,title)")
+            .eq("user_id", user_id)
+            .order("game_id")
+            .order("trait_id")
+            .range(start, end)
+            .execute().data or []
+        )
+
+    return await run(fetch)
 
 
 async def load_game_trait_vectors() -> dict[str, list[float]]:
