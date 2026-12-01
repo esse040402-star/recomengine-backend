@@ -29,10 +29,12 @@
 - 추천 계산은 `game_trait_scores`가 있으면 해당 DB 벡터를 우선 사용하고, 데이터가 없는 게임은 기존 태그 휴리스틱으로 보완합니다.
 
 ## 피드백 API
-- `GET /api/feedback/games`: 내 피드백 목록
-- `PUT /api/feedback/games/{game_id}`: 생성 또는 교체
-- `DELETE /api/feedback/games/{game_id}`: 내 피드백 삭제
-- `POST /api/feedback/recalculate/{session_id}`: 내 완료된 진단 세션 추천을 현재 피드백으로 재계산해 recommendations를 교체
+- `GET /api/feedback/games`: 내 피드백 목록(게임의 Steam App ID 포함)
+- `PUT /api/feedback/steam/{steam_app_id}`: 프론트 카탈로그 Steam App ID로 저장 또는 교체
+- `DELETE /api/feedback/steam/{steam_app_id}`: 프론트 카탈로그 Steam App ID로 삭제
+- `PUT /api/feedback/games/{game_id}` / `DELETE /api/feedback/games/{game_id}`: 내부 DB UUID 경로
+- `POST /api/feedback/recalculate-latest`: 가장 최근 완료 세션을 자동으로 찾아 재계산
+- `POST /api/feedback/recalculate/{session_id}`: 지정한 완료 세션 재계산
 
 모든 API는 기존 signed HttpOnly session cookie 또는 유효한 Bearer token으로 인증합니다. 다른 사용자 ID를 body에서 받지 않습니다. 비회원 피드백은 기존 브라우저 로컬 저장을 유지합니다.
 
