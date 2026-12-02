@@ -1,0 +1,10 @@
+--- a/app/docs.py
++++ b/app/docs.py
+@@
+ MARKET = "market (스팀 랭킹·뉴스)"
++FEEDBACK = "feedback (게임 피드백)"
++GAME_TRAITS = "admin (게임 특성 데이터)"
+@@
+     {"name": MARKET, "description": "스팀 인기 순위, 게임 소식·신작·할인, 리뷰, 상세 정보를 실시간으로 가져옵니다."},
++    {"name": FEEDBACK, "description": "로그인 사용자의 게임별 피드백 저장·변경·삭제 및 피드백 기반 추천 재계산."},
++    {"name": GAME_TRAITS, "description": "관리자 전용 게임 6축 특성 점수 재생성. ADMIN_TOKEN 필요."},
