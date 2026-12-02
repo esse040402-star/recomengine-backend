@@ -1,0 +1,86 @@
+import json
+import os
+os.environ['USE_MOCK_DB']='true'
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.config import get_settings
+from app.services import dynamic_survey as ds, ollama, games_repo, throttle
+
+
+def quick(track='gamer'):
+    return {q['id']:[q['options'][0]['id']] for q in ds.survey_v3.DATA['quick'][track]}
+
+
+def batch(n=1):
+    return {'questions':[{'title':f'어떤 플레이 경험을 더 좋아하시나요? 세부 질문 {i}', 'topic':f'세부 취향 {i}', 'max':2,
+        'options':[{'label':'이야기 감상','weights':[{'field':'axis','value':'emotion','score':3}]},
+                   {'label':'정교한 조작','weights':[{'field':'axis','value':'physical','score':3}]},
+                   {'label':'특별한 선호 없음','weights':[]}]} for i in range((n-1)*7+1,n*7+1)]}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(get_settings(),'ollama_survey_enabled',True)
+    monkeypatch.setattr(throttle,'_failures',{})
+    async def games(_):
+        return [{'id':'story','title':'Story game','genres':['Adventure'],'tags':['Story Rich'],'platforms':['PC']},
+                {'id':'mobile','title':'Mobile only','genres':['Adventure'],'tags':['Story Rich'],'platforms':['Android']}]
+    monkeypatch.setattr(games_repo,'load_all_games',games)
+    with TestClient(app) as c:yield c
+
+
+def test_dynamic_survey_generate_and_score(client,monkeypatch):
+    calls=[]
+    async def fake(system,user,**kwargs):
+        p=json.loads(user);calls.append(p)
+        assert len(p['first_seven'])==7
+        return batch(p['batch'])
+    monkeypatch.setattr(ollama,'survey_chat_json',fake)
+    res=client.post('/api/survey/dynamic/generate',json={'track':'gamer','answers':quick()})
+    assert res.status_code==200,res.text
+    d=res.json();assert len(d['questions'])==28 and len(calls)==4
+    assert len(calls[-1]['previous_topics'])==21
+    answers={q['id']:['0'] for q in d['questions']}
+    r=client.post('/api/survey/dynamic/score',json={'token':d['token'],'answers':answers})
+    assert r.status_code==200,r.text
+    assert r.json()['weights']==[{'field':'axis','value':'emotion','score':84.0}]
+    assert r.json()['persisted'] is False
+    assert all(x['game_id']!='mobile' for x in r.json()['recommendations'])
+    bad=answers.copy();bad['d01']=['0','2']
+    assert client.post('/api/survey/dynamic/score',json={'token':d['token'],'answers':bad}).status_code==422
+    assert client.post('/api/survey/dynamic/score',json={'token':d['token']+'x','answers':answers}).status_code==422
+    assert client.post('/api/survey/dynamic/score',headers={'Authorization':'Bearer mock-other'},json={'token':d['token'],'answers':answers}).status_code==422
+
+
+def test_invalid_ai_mapping_retried_then_rejected(client,monkeypatch):
+    calls=[]
+    async def bad(*a,**k):
+        calls.append(1);p=batch();p['questions'][0]['options'][0]['weights'][0]['value']='not-in-db';return p
+    monkeypatch.setattr(ollama,'survey_chat_json',bad)
+    r=client.post('/api/survey/dynamic/generate',json={'track':'nongamer','answers':quick('nongamer')})
+    assert r.status_code==503 and len(calls)==2
+
+
+def test_quick_answers_invalid_and_disabled(client,monkeypatch):
+    a=quick();a['q1']=['0','3']
+    assert client.post('/api/survey/dynamic/generate',json={'track':'gamer','answers':a}).status_code==422
+    monkeypatch.setattr(get_settings(),'ollama_survey_enabled',False)
+    assert client.post('/api/survey/dynamic/generate',json={'track':'gamer','answers':quick()}).status_code==503
+
+
+def test_price_unknown_not_free_and_actual_catalog_comparison():
+    assert ds.price_bucket({}) is None
+    assert ds.price_bucket({'price_info':{'currency':'KRW','initial':0,'final':0,'discount_percent':0}})=='free'
+    assert ds.price_bucket({'price_info':{'currency':'KRW','initial':5000000,'final':2500000,'discount_percent':50}})=='20000_to_50000'
+    ctx={'prefs':{'platforms':['pc'],'avoid':['horror']},'axes':[50,50,50,90,50,50]}
+    rows=[{'id':key,'title':key,'genres':['Adventure'],'tags':tags,'platforms':platforms} for key,tags,platforms in [('story',['Story Rich'],['PC']),('horror',['Horror','Story Rich'],['PC']),('mobile',['Story Rich'],['Android'])]]
+    out=ds.rank_games(ctx,[{'field':'tag','value':'story rich','score':3}],rows)
+    assert [x['game_id'] for x in out]==['story']
+
+
+def test_duplicate_questions_and_boolean_weights_rejected():
+    q=ds.quick_context('gamer',quick());v=ds.vocabulary([]);b=batch();b['questions'][1]['topic']=b['questions'][0]['topic']
+    with pytest.raises(ValueError):ds.validate_batch(b,v,[],q)
+    b=batch();b['questions'][0]['options'][0]['weights'][0]['score']=True
+    with pytest.raises(ValueError):ds.validate_batch(b,v,[],q)

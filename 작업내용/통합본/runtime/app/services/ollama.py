@@ -62,3 +62,31 @@ def parse_json_object(text: str) -> dict:
 
 async def chat_json(system: str, user: str, temperature: float = 0.4, max_tokens: int | None = None) -> dict:
     raise RuntimeError("이 배포본은 로컬 AI를 사용하지 않습니다.")
+
+
+async def survey_chat_json(system: str, user: str, max_tokens: int = 2800) -> dict:
+    """심층 설문만 인증된 Ollama 프록시에 연결한다. 일반 채팅 기능은 활성화하지 않는다."""
+    s = get_settings()
+    if not s.ollama_survey_enabled:
+        raise RuntimeError("심층 설문 AI가 비활성화되어 있습니다.")
+    from urllib.parse import urlsplit
+    base = s.ollama_base_url.rstrip('/')
+    parsed = urlsplit(base)
+    local = parsed.hostname in ('localhost', '127.0.0.1', '::1')
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError('Ollama URL 형식 오류')
+    if not local and (parsed.scheme != 'https' or not s.ollama_bearer_token):
+        raise ValueError('원격 Ollama는 HTTPS와 Bearer 인증이 필요합니다.')
+    headers = {'Authorization': f'Bearer {s.ollama_bearer_token}'} if s.ollama_bearer_token else {}
+    async with _semaphore():
+        async with httpx.AsyncClient(timeout=httpx.Timeout(min(max(s.ollama_timeout, 5), 120), connect=10), follow_redirects=False) as client:
+            res = await client.post(f'{base}/api/chat', headers=headers, json={
+                'model': s.ollama_model, 'stream': False, 'format': 'json', 'keep_alive': s.ollama_keep_alive,
+                'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
+                'options': {'temperature': 0.4, 'num_predict': max_tokens},
+            })
+            res.raise_for_status()
+            payload = res.json()
+            if payload.get('done_reason') == 'length':
+                raise ValueError('AI 출력 토큰 한도 초과')
+            return parse_json_object(payload['message']['content'])

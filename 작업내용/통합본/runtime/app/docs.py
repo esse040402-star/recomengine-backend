@@ -381,3 +381,12 @@ Steam 공식 동시 접속자 기준 인기 게임 순위 1~100위를 App ID와 
         ok_text="갱신된 게임 정보", errors=(404, 422, 502),
     ),
 }
+
+DOCS.update({
+    'dynamic_survey_generate': spec('Dynamic Survey Generate (AI 심층 설문 생성)',
+        '첫 7문항 응답과 실제 게임 DB 비교 항목을 사용해 AI가 새 심층 질문 28개를 생성하고, 서버가 문항과 가중치를 검증해 서명합니다. 기존 설문 API는 변경하지 않습니다.',
+        {'survey_id': UID, 'source': 'ollama', 'questions': [], 'token': 'signed-token'}, errors=(422,429,503)),
+    'dynamic_survey_score': spec('Dynamic Survey Score (심층 설문 가중치 계산)',
+        '서명된 설문과 선택지 ID를 받아 서버에서 항목별 가중치를 합산하고 실제 게임 데이터를 비교합니다. 이 검증 단계에서는 DB에 저장하지 않습니다.',
+        {'survey_id': UID, 'weights': [], 'recommendations': [], 'persisted': False}, errors=(422,503)),
+})

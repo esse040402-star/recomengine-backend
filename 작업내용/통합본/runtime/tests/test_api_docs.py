@@ -23,7 +23,7 @@ def spec():
 
 def test_every_operation_has_korean_summary_and_description(spec):
     ops = [(p, m, o) for p, item in spec["paths"].items() for m, o in item.items()]
-    assert len(ops) == 24
+    assert len(ops) == 26
     for path, method, op in ops:
         assert HANGUL.search(op["summary"]), f"{method} {path}: 한국어 제목 없음"
         assert HANGUL.search(op["description"]), f"{method} {path}: 한국어 설명 없음"

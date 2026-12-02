@@ -58,3 +58,72 @@ async def get_questions(
     )
     return {"questions": result.data}
 
+
+
+# 신규 AI 심층 설문 API. 기존 레거시/프론트 경로와 분리하여 먼저 검증한다.
+from fastapi import Depends, Request
+from pydantic import BaseModel, ConfigDict, Field
+from app.auth import optional_user_id
+from app.config import get_settings
+from app.services import dynamic_survey, games_repo, safe_errors, throttle
+from app.schemas import Track
+
+
+class DynamicGenerateIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    track: Track
+    answers: dict[str,list[str]] = Field(min_length=7,max_length=7,description='첫 7문항의 선택지 ID 목록')
+    request: str = Field(default='',max_length=300,description='선택적으로 추가할 게임 취향 설명')
+
+
+class DynamicScoreIn(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    token: str = Field(min_length=1,max_length=150000,description='서버가 발급한 서명된 심층 설문')
+    answers: dict[str,list[str]] = Field(min_length=28,max_length=28,description='심층 28문항의 선택지 ID 목록')
+
+
+# 단일 로컬 모델 과부하 방지. Render 단일 프로세스에 한정된 잠금.
+_generation_lock = asyncio.Lock()
+
+
+@router.post('/dynamic/generate', **docs.doc('dynamic_survey_generate'))
+async def generate_dynamic(body: DynamicGenerateIn, request: Request, user_id: str | None = Depends(optional_user_id)):
+    try:
+        quick = dynamic_survey.quick_context(body.track,body.answers)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    settings = get_settings()
+    if not settings.ollama_survey_enabled:
+        raise HTTPException(503,'AI 심층 설문이 비활성화되어 있습니다. 기존 응답 기반 설문을 이용해 주세요.')
+    key = 'dynamic-survey|' + (user_id or (request.client.host if request.client else '?'))
+    try:
+        throttle.check(key,limit=5,window=600)
+    except throttle.TooManyAttempts:
+        raise HTTPException(429,'설문 생성 요청이 너무 많습니다.')
+    if _generation_lock.locked():
+        raise HTTPException(429,'다른 설문을 생성 중입니다. 생성 완료 후 다시 시도해 주세요.')
+    async with _generation_lock:
+        throttle.fail(key)
+        try:
+            games = await games_repo.load_all_games('id,title,genres,tags,platforms,price_info')
+            vocab = dynamic_survey.vocabulary(games)
+            questions = await dynamic_survey.generate(body.track,quick,vocab,body.request,settings.ollama_survey_timeout)
+            return dynamic_survey.issue(body.track,quick,questions,user_id)
+        except Exception as exc:
+            log.warning('동적 심층 설문 생성 실패: %s',safe_errors.describe(exc))
+            raise HTTPException(503,'AI 심층 설문을 생성하지 못했습니다. 기존 응답 기반 설문을 이용해 주세요.') from exc
+
+
+@router.post('/dynamic/score', **docs.doc('dynamic_survey_score'))
+async def score_dynamic(body: DynamicScoreIn, user_id: str | None = Depends(optional_user_id)):
+    try:
+        data = dynamic_survey.read(body.token,user_id)
+        weights = dynamic_survey.score_answers(data,body.answers)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    try:
+        games = await games_repo.load_all_games('id,title,genres,tags,platforms,price_info')
+    except Exception as exc:
+        log.warning('동적 심층 설문 게임 조회 실패: %s',safe_errors.describe(exc))
+        raise HTTPException(503,'게임 데이터를 조회하지 못했습니다.') from exc
+    return {'survey_id':data['survey_id'],'weights':weights,'recommendations':dynamic_survey.rank_games(data['quick'],weights,games),'persisted':False}

@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     ollama_timeout: float = 120.0
     ollama_keep_alive: str = "10m"
     ollama_concurrency: int = 2
+    # 심층 설문 전용. 일반 AI 대화/리포트는 기존 비활성 상태 유지.
+    ollama_survey_enabled: bool = False
+    ollama_bearer_token: str = ""
+    ollama_survey_timeout: float = 180.0
 
     # (선택) 스팀 라이브러리 연동용. https://steamcommunity.com/dev/apikey
     steam_api_key: str = ""

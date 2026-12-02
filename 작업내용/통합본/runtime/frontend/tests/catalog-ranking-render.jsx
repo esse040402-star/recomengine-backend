@@ -33,7 +33,7 @@ assert.deepEqual([n,z],[66,34]);console.log('OK: 622 browse items, 622 full deta
 
 const {heroSlide}=await import('../src/components/game/HeroSlide.jsx');
 const {home}=await import('../src/pages/HomePage.jsx');
-const dbGame={id:'steam-12345',title:'DB QA game',description:'DB game description',reasons:[]};
+const dbGame={id:'steam-12345',title:'DB QA game',fit:90,description:'DB game description',reasons:[]};
 const homeCtx={...c,heroIndex:0,report:()=>({recommendations:[dbGame],prefs:{}}),draft:()=>null,recommendationChat:()=>null,heroCarousel:g=>heroSlide(c,g)};
 const html=render(home(homeCtx));
 assert(html.includes('DB QA game')&&html.includes('DB game description'));
