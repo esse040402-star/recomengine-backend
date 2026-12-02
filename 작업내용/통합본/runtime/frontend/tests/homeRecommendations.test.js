@@ -24,3 +24,9 @@ test('추가 설문 가중치가 변경되면 전체 상위 10개를 다시 선�
   const updated=candidates.map((g,i)=>({...g,fit:i<10?75+i:80+i}));
   assert.deepEqual(selectHomeRecommendations({count:37,recommendations:updated}).map(g=>g.id),Array.from({length:10},(_,i)=>`game-${19-i}`));
 });
+
+test('첫 결과 화면의 5개는 메인 추천 10개와 동일한 순위에서 선택한다',()=>{
+  const report={count:7,recommendations:Array.from({length:20},(_,i)=>({id:`g${i}`,fit:99-i}))};
+  const home=selectHomeRecommendations(report);
+  assert.equal(home.length,10);assert.deepEqual(home.slice(0,5).map(g=>g.id),['g0','g1','g2','g3','g4']);
+});

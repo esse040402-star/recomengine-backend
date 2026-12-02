@@ -1,7 +1,7 @@
 from app.config import get_settings
 from app.services.games_repo import load_all_games
 from app.services.catalog_detail import db_details,merge_price
-from app.services.recommender import game_vector
+from app.services.catalog_traits import traits
 import os
 
 def enabled():
@@ -32,12 +32,12 @@ def media(r):
     return d
 
 def game(r):
-    axes,_=game_vector(r)
+    metadata=traits(r)
     p=[x.lower() for x in r.get("platforms") or []]
     platforms=[]
-    if any(x in {"pc","linux","windows","mac","macos"} or "windows" in x for x in p): platforms.append("pc")
+    if any(x in {"pc","linux","windows","mac","macos","mac os","윈도우","맥","리눅스"} or "windows" in x for x in p): platforms.extend(["pc","umpc"])
     if any(x=="console" or any(y in x for y in ("xbox","playstation","switch")) for x in p): platforms.append("console")
-    return dict(id=f'steam-{r["steam_app_id"]}',app=r["steam_app_id"],title=r["title"],name=r["title"],genres=r.get("genres") or [],tags=r.get("tags") or [],platforms=platforms,axes=axes,risks=[],social=[],line=r.get("description") or "",description=r.get("description"),cover=r.get("cover_url"))
+    return dict(id=f'steam-{r["steam_app_id"]}',app=r["steam_app_id"],title=r["title"],name=r["title"],genres=r.get("genres") or [],tags=r.get("tags") or [],platforms=platforms,**metadata,line=r.get("description") or "",description=r.get("description"),cover=r.get("cover_url"))
 
 async def browser_catalog():
     if not enabled():return {"mode":"snapshot"}

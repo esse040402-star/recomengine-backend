@@ -20,7 +20,7 @@ export function profileActions(c) {
         'profile-banner': ({ id }) => c.setUI({ dialogDraft: { ...c.dialogDraft, banner: id } }),
         'save-profile': () => { if (!valid('profile-form')) return; const f = data('profile-form'), name = String(f.get('name')).trim(); if (!name) return; c.patch({ profile: { ...c.dialogDraft, name, bio: String(f.get('bio')).trim() } }); c.closeDialog(); c.toast('프로필을 저장했어요.'); },
         'write-review': ({ id }) => { c.setUI({ reviewGame: id }); c.showDialog('reviewForm', { id }); },
-        'save-review': () => { if (!valid('review-form')) return; const f = data('review-form'), text = String(f.get('text')).trim(); if (text.length < 10) return c.toast('플레이 경험을 10자 이상 입력해주세요.'); const id = f.get('game'); c.patch({ reviews: [{ id: crypto.randomUUID(), game: id, rating: Number(f.get('rating')), createdAt: new Date().toISOString(), text, name: c.state.profile.name }, ...c.state.reviews] }); c.goto('game/' + id + '/reviews'); c.toast('내 평가를 저장했어요.'); },
+        'save-review': () => { if (!valid('review-form')) return; const f = data('review-form'), text = String(f.get('text')).trim(); if (!text || text.length > 10) return c.toast('플레이 경험을 1~10자로 입력해주세요.'); const id = f.get('game'); c.patch({ reviews: [{ id: crypto.randomUUID(), game: id, rating: Number(f.get('rating')), createdAt: new Date().toISOString(), text, name: c.state.profile.name }, ...c.state.reviews] }); c.goto('game/' + id + '/reviews'); c.toast('내 평가를 저장했어요.'); },
         'restart-onboarding': () => c.showDialog('restartDialog'),
         'account-login': () => c.showDialog('accountDialog', { signup: false }),
         'account-signup': () => c.showDialog('accountDialog', { signup: true }),

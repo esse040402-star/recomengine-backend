@@ -108,7 +108,7 @@ function explainGame(r,g){
 function feedbackWeight(g,feedback={}){let delta=0;for(const [id,f] of Object.entries(feedback)){const source=(dbGames??CATALOG).find(x=>x.id===id);if(!source)continue;const axisSimilarity=Math.max(0,1-g.axes.reduce((sum,v,i)=>sum+Math.abs(v-source.axes[i]),0)/600);const union=new Set([...g.genres,...source.genres]);const genreSimilarity=g.genres.filter(x=>source.genres.includes(x)).length/Math.max(1,union.size);const similarity=id===g.id?1:Math.max(0,(axisSimilarity*.65+genreSimilarity*.35-.60)/.40);const weight=({liked:14,disliked:-20,uninterested:-13})[f.sentiment]||0;delta+=(weight+(f.played?-2:0))*similarity;}return Math.max(-30,Math.min(22,delta));}
 function supportsPcOrConsole(g){const platforms=(g.platforms||[]).map(x=>String(x).toLowerCase());return platforms.some(x=>['pc','windows','macos','mac os','linux','playstation','xbox','nintendo','switch','console','umpc'].some(k=>x===k||x.includes(k)));}
 const PURPOSE_AXIS={
- '전투의 손맛':0,'전투 선호':0,'새로운 발견':2,'새로운 세계에 몰입하기':3,
+ '전투의 손맛':0,'전투 선호':0,'새로운 발견':2,'새로운 세계에 몰입하기':3,'이야기에 몰입하기':3,'성장과 경영':4,'성장과 성취':5,'전투 외 콘텐츠':4,
  '도전과 성취':5,'휴식과 스트레스 해소':4,'함께 소통하기':5,'목표 달성':5,
  '정리와 정돈':4,'전략과 문제 해결':1,'편안한 휴식':4,'필요할 때만 이용':4,
  '시각적인 볼거리':3,'마음의 평온':4,'소소하고 확실한 행복':4,
@@ -116,14 +116,70 @@ const PURPOSE_AXIS={
 };
 function metadataFit(g,p){
  let boost=0;
- const purposeAxis=PURPOSE_AXIS[p.purpose];
- if(Number.isInteger(purposeAxis))boost+=(g.axes[purposeAxis]-50)/12;
+ const purposeAxes=asList(p.purpose).map(v=>PURPOSE_AXIS[v]).filter(Number.isInteger);
+ if(purposeAxes.length)boost+=purposeAxes.reduce((sum,i)=>sum+(g.axes[i]-50)/12,0)/purposeAxes.length;
  if(p.skill_expression==='mastery')boost+=((g.axes[1]+g.axes[5])/2-50)/12;
  if(p.automation==='preferred')boost+=(g.axes[4]-50)/12;
  if(p.learning==='progressive')boost+=((g.axes[1]+g.axes[4])/2-50)/16;
  return Math.max(-8,Math.min(8,boost));
 }
-function recommend(r){const p=r.prefs;return (dbGames??CATALOG).filter(g=>supportsPcOrConsole(g)&&!g.comingSoon&&(!p.lowSpec||g.lowSpec===true)&&!r.feedback?.[g.id]?.played&&!r.feedback?.[g.id]?.hidden&&(!p.platforms.length||p.platforms.some(x=>g.platforms.includes(x)))&&!p.avoid.some(a=>g.risks.includes(a)||(a==='monetization'&&!g.riskCoverage?.includes(a))||(g.classification==='steam-derived'&&!g.riskCoverage?.includes(a)))).map(g=>{let distance=0;for(let i=0;i<6;i++)distance+=Math.abs(g.axes[i]-r.axes[i])*(r.top.includes(i)?1.65:1);let score=100-distance/8;if(asList(p.visual).some(v=>(v==='realistic'?'real':v)===g.visual))score+=7;if(asList(p.camera).includes(g.camera))score+=4;if(p.session===g.session)score+=6;const socialModes=Array.isArray(p.social)?p.social:(p.social?[p.social]:[]);if(socialModes.some(mode=>g.social.includes(mode)))score+=7;if(asList(p.genre).some(v=>g.genres.some(t=>t.includes(v))))score+=5;const metadataAdjustment=metadataFit(g,p);score+=metadataAdjustment;const feedbackAdjustment=feedbackWeight(g,r.feedback);score+=feedbackAdjustment;const reasons=r.top.filter(i=>g.axes[i]>=55).map(i=>AXES[i]);const matches=explainGame(r,g);return{...g,metadataAdjustment,feedbackAdjustment,fit:Math.round(score*10)/10,reasons:reasons.length?reasons:['선호 조건에 맞는 구성'],matches,explanation:matches[0]?.detail||'선택한 기기와 제외 조건을 반영해 살펴볼 수 있는 게임이에요.'};}).sort((a,b)=>b.fit-a.fit);}
+// Score the whole catalog once. Unanswered axes and unknown game metadata are not exact matches.
+const PURPOSE_TAGS={
+ '전투의 손맛':['action','shooter','fighting','soulslike','boss fight','melee','액션'],
+ '전투 선호':['action','shooter','fighting','액션'],
+ '전략과 문제 해결':['strategy','puzzle','turn-based','tactical','tactical turn-based combat','turn-based strategy (tbs)','전략','퍼즐'],
+ '이야기에 몰입하기':['story rich','narrative','cinematic','choices matter','visual novel','drama','multiple endings'],
+ '새로운 세계에 몰입하기':['story rich','narrative','cinematic','choices matter','open world'],
+ '새로운 발견':['open world','exploration','collectathon','탐험'],
+ '성장과 경영':['building','city builder','farming','farming sim','crafting','management','life simulation','tycoon','resource management'],
+ '편안한 휴식':['relaxing','cozy','farming sim','casual'],
+ '성장과 성취':['rpg','character customization','difficult'],
+};
+const GENRE_TAGS={'RPG':['rpg','role-playing (rpg)'],'액션':['action','액션'],'슈팅':['shooter','fps','슈팅'],'전략':['strategy','tactical','turn-based','전략'],'퍼즐':['puzzle','퍼즐'],'로그라이크':['roguelike','roguelite','로그라이크'],'힐링':['relaxing','cozy','farming sim','힐링']};
+const WORLD_TAGS={'판타지':['fantasy','dark fantasy'],'공상 과학':['science fiction','sci-fi','cyberpunk'],'밀리터리':['military','warfare'],'역사':['historical'],'포스트 아포칼립스':['post-apocalyptic'],'현대 일상':['modern day','slice of life']};
+function recommend(r){
+ const p=r.prefs, observed=r.coverage||r.axes.map(()=>true), purpose=asList(p.purpose);
+ const catalog=dbGames??CATALOG;
+ return catalog.filter(g=>supportsPcOrConsole(g)&&!g.comingSoon&&(!p.lowSpec||g.lowSpec===true)&&!r.feedback?.[g.id]?.played&&!r.feedback?.[g.id]?.hidden&&(!p.platforms.length||p.platforms.some(x=>g.platforms.includes(x)))&&!p.avoid.some(a=>(g.risks||[]).includes(a)||(g.classification!=='db-derived'&&((a==='monetization'&&!g.riskCoverage?.includes(a))||(g.classification==='steam-derived'&&!g.riskCoverage?.includes(a)))))).map(g=>{
+  const known=g.axisCoverage||g.axes.map(v=>Number.isFinite(v)), tokens=new Set([...(g.traits||[]),...(g.genres||[]),...(g.tags||[])].map(v=>String(v).toLowerCase()));
+  let sum=0,mass=0,evidence=0;
+  const add=(value,weight,verified=true)=>{sum+=value*weight;mass+=weight;if(verified)evidence+=weight;};
+  const has=values=>values?.some(v=>tokens.has(v));
+  for(let i=0;i<6;i++)if(observed[i]){
+    const weight=(1+Math.abs(r.axes[i]-50)/50)*(r.top.includes(i)?1.5:1);
+    add(known[i]?100-Math.abs(g.axes[i]-r.axes[i]):35,weight,known[i]);
+  }
+  for(const pref of purpose){
+    const axis=PURPOSE_AXIS[pref], direct=has(PURPOSE_TAGS[pref]);
+    const genres=new Set(g.canonicalGenres||[]);
+    const simulationOnly=genres.has('simulation')&&!genres.has('adventure')&&!genres.has('rpg');
+    const weakStrategy=genres.has('visual novel')&&!has(['tactical','turn-based','puzzle','card & board game','tactical turn-based combat']);
+    const weakNarrative=simulationOnly&&['이야기에 몰입하기','새로운 세계에 몰입하기','새로운 발견'].includes(pref);
+    if(direct)add(weakNarrative||(pref==='전략과 문제 해결'&&weakStrategy)?55:100,6);
+    else if(Number.isInteger(axis))add(known[axis]?Math.max(15,Math.min(g.classification==='curated'?88:70,25+(g.axes[axis]-50)*1.3)):25,6,known[axis]);
+  }
+  const match=(wanted,actual,weight,unknown=50)=>{
+    if(!wanted.length)return;
+    add(actual.length?(wanted.some(v=>actual.includes(v))?100:20):unknown,weight,actual.length>0);
+  };
+  match(asList(p.social),g.social||[],3,35);
+  if(asList(p.social).includes('pvp')&&!asList(p.social).includes('solo'))add(has(['competitive','e-sports','battle royale','moba','team deathmatch','arena shooter'])?100:g.social?.includes('pvp')?65:20,3,Boolean(g.social?.length));
+  match(asList(p.visual).map(v=>v==='realistic'?'real':v),combine(g.visuals,g.visual).filter(Boolean),2);
+  match(asList(p.camera),combine(g.cameras,g.camera).filter(Boolean),1.5);
+  // Session duration has no reliable DB equivalent; compare only known values.
+  if(g.session)match(asList(p.session),[g.session],1);
+  for(const [key,groups,weight] of [['genre',GENRE_TAGS,3],['world',WORLD_TAGS,1.5]]){
+    const wanted=asList(p[key]).flatMap(v=>groups[v]||[]);
+    if(wanted.length)add(has(wanted)?100:45,weight,has(wanted));
+  }
+  const metadataAdjustment=metadataFit(g,p),feedbackAdjustment=feedbackWeight(g,r.feedback);
+  const score=Math.max(0,Math.min(100,(mass?sum/mass:65)+metadataAdjustment*.25+feedbackAdjustment));
+  const reasons=r.top.filter(i=>observed[i]&&known[i]&&g.axes[i]>=65).map(i=>AXES[i]);
+  const matches=explainGame(r,g);
+  return {...g,metadataAdjustment,feedbackAdjustment,fit:Math.round(score*10)/10,matchEvidence:evidence,reasons:reasons.length?reasons:['선호 조건에 맞는 구성'],matches,explanation:matches[0]?.detail||'선택한 기기와 확인된 게임 정보를 비교했어요.'};
+ }).filter(g=>!r.count||g.matchEvidence>0).sort((a,b)=>b.fit-a.fit||b.matchEvidence-a.matchEvidence||String(a.id).localeCompare(String(b.id)));
+}
+
 function sections(r){const p=r.prefs,a=r.axes;const ev=(fields)=>r.evidence.filter(e=>fields.some(f=>e.field===f||e.field.includes(f))).slice(-2);return[
 {title:'생각하고 해결하는 방식',body:a[1]>=70?'비교하고 조합하며 해답을 찾는 과정을 선호해요. 퍼즐과 전략의 깊이를 추천에 반영했어요.':a[0]>=70?'직접 움직이며 익히는 재미를 선호해요. 빠른 반응과 즉각적인 피드백을 우선했어요.':'복잡한 계산보다 자연스럽게 익히는 흐름을 선호해요. 진입 부담이 낮은 경험을 우선했어요.',evidence:ev(['strategic_depth','전략','두뇌','mechanics','터치'])},
 {title:'플레이의 목적',body:`${p.purpose||AXES[r.top[0]]}에 가까운 경험을 찾고 있어요. ${AXES[r.top[1]]} 취향도 함께 반영했어요.`,evidence:ev(['purpose','목적','adaptive_motivation'])},

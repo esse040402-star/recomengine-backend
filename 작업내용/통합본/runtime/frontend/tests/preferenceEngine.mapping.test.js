@@ -46,3 +46,19 @@ test('DB catalog replaces profile candidates, including an empty database',()=>{
   assert.equal(engine.report({track:'gamer'}).recommendations.length,0);
  }finally{engine.setRecommendationCatalog(null);}
 });
+
+test('실제 DB 메타데이터의 근거로 복수 목적과 제외 조건을 반영한다',()=>{
+ const base={platforms:['pc'],genres:['adventure'],risks:[],social:['solo'],visuals:['real'],classification:'db-derived',axisCoverage:[true,true,true,true,true,true],axes:[50,50,95,90,75,15]};
+ const games=Array.from({length:12},(_,i)=>({...base,id:`story-${i}`,traits:['story rich','open world'],canonicalGenres:['adventure'],axes:[50,50,95-i,90-i,75,15]}));
+ games.push({...base,id:'unknown',traits:[],axisCoverage:Array(6).fill(false),axes:Array(6).fill(50),social:[],visuals:[]},{...base,id:'simulation',canonicalGenres:['simulation'],traits:['story rich','sandbox']},{...base,id:'wrong-device',platforms:['console'],traits:['story rich','open world']},{...base,id:'hidden',traits:['story rich','open world']});
+ const answers={q1:['0'],q2:['2'],q3:['2','3'],q4:['0'],q5:['1'],q6:['5'],q7:['0']};
+ try{
+  engine.setRecommendationCatalog(games);
+  const r=engine.report({track:'gamer',quick:{completed:true,schema:3,answers},feedback:{hidden:{hidden:true}}});
+  assert.equal(r.prefs.purpose.length,2);
+  assert.ok(r.recommendations.slice(0,10).every(g=>g.id.startsWith('story-')&&g.fit>=70));
+  assert.ok(r.recommendations.find(g=>g.id==='unknown')?.fit<70 || !r.recommendations.some(g=>g.id==='unknown'));
+  assert.ok(!r.recommendations.some(g=>['wrong-device','hidden'].includes(g.id)));
+  assert.ok(r.recommendations[0].fit>r.recommendations.find(g=>g.id==='simulation').fit);
+ }finally{engine.setRecommendationCatalog(null);}
+});

@@ -6,3 +6,17 @@
 .news-pager button {cursor:pointer;padding:.38rem .65rem;border:1px solid currentColor;border-radius:.4rem;background:transparent;color:inherit;font:inherit}
 .news-pager button[aria-current="page"] {background:#3152bf;color:white;border-color:#3152bf}
 .news-pager button:disabled {opacity:.4;cursor:default}
+
+/* Quick survey: all five cards in a single desktop row; never hide a card. */
+.quick-result .result-head{margin-bottom:22px}
+.quick-result .games-grid.quick-recommendations{max-width:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 auto}
+.quick-result .quick-recommendations .game-card{display:flex!important;flex-direction:column;min-width:0}
+.quick-result .quick-recommendations .game-art-button{height:auto}
+.quick-result .quick-recommendations .game-art-button img{height:auto;aspect-ratio:460/215;object-fit:cover}
+.quick-result .quick-recommendations .game-info{padding:12px;min-width:0}
+.quick-result .quick-recommendations .game-info h3{font-size:17px;overflow-wrap:anywhere}
+.quick-result .quick-recommendations .game-info p{font-size:13px}
+.quick-result .quick-recommendations .steam-card-meta{flex-wrap:wrap;gap:4px;font-size:12px}
+@media(max-width:1100px){.quick-result .games-grid.quick-recommendations{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.quick-result .games-grid.quick-recommendations{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.quick-result .games-grid.quick-recommendations{grid-template-columns:1fr}}
