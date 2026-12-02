@@ -1,8 +1,9 @@
 FROM node:24-bookworm-slim AS frontend
-WORKDIR /build
+WORKDIR /build/frontend
 COPY 작업내용/통합본/runtime/frontend/package*.json ./
 RUN npm ci
 COPY 작업내용/통합본/runtime/frontend/ ./
+COPY 작업내용/통합본/runtime/data/survey_v3.json /build/data/survey_v3.json
 ENV VITE_API_ENABLED=true VITE_API_BASE_URL=""
 RUN npm run build
 
@@ -13,5 +14,5 @@ COPY 작업내용/통합본/runtime/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY 작업내용/통합본/runtime/ ./
 COPY 작업내용/통합본/RecomEngine3/quick_survey/ /opt/recomengine/RecomEngine3/quick_survey/
-COPY --from=frontend /build/dist ./frontend/dist
+COPY --from=frontend /build/frontend/dist ./frontend/dist
 CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
