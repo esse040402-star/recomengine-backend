@@ -1,0 +1,8 @@
+@import "./tokens.css";
+@import "./prototype.css";
+@import "./responsive.css";
+
+.news-pager {display:flex;justify-content:center;align-items:center;gap:.35rem;flex-wrap:wrap;margin:1.1rem 0 2rem}
+.news-pager button {cursor:pointer;padding:.38rem .65rem;border:1px solid currentColor;border-radius:.4rem;background:transparent;color:inherit;font:inherit}
+.news-pager button[aria-current="page"] {background:#3152bf;color:white;border-color:#3152bf}
+.news-pager button:disabled {opacity:.4;cursor:default}

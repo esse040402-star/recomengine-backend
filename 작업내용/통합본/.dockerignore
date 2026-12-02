@@ -1,0 +1,12 @@
+.git
+**/.git
+**/.env
+**/.env.local
+**/.env.production
+**/.env.development
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/*.pyc
+runtime/frontend/dist

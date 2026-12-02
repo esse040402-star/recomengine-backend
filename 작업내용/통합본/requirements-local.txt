@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx[socks]>=0.27,<1
+pydantic-settings>=2,<3
+python-dotenv>=1,<2
+beautifulsoup4>=4.12,<5
+
+supabase>=2,<3

@@ -1,0 +1,2150 @@
+{
+  "version": 3,
+  "quick": {
+    "gamer": [
+      {
+        "id": "q1",
+        "field": "platform",
+        "title": "주로 이용할 수 있는 게임 기기는 무엇인가요?",
+        "max": 4,
+        "options": [
+          {
+            "label": "PC / 노트북",
+            "values": {},
+            "prefs": {
+              "platforms": [
+                "pc"
+              ]
+            },
+            "id": "0"
+          },
+          {
+            "label": "콘솔 (PlayStation, Nintendo Switch, Xbox 등)",
+            "values": {},
+            "prefs": {
+              "platforms": [
+                "console"
+              ]
+            },
+            "id": "1"
+          },
+          {
+            "label": "휴대용 게임 PC (Steam Deck, ROG Ally 등)",
+            "values": {},
+            "prefs": {
+              "platforms": [
+                "umpc"
+              ]
+            },
+            "id": "2"
+          },
+          {
+            "label": "기기는 상관없어요.",
+            "values": {},
+            "prefs": {
+              "platforms": [],
+              "none": true
+            },
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q2",
+        "field": "session",
+        "title": "한 번 게임을 할 때 어느 정도 시간을 투자하고 싶으신가요?",
+        "max": 1,
+        "options": [
+          {
+            "label": "짧게 한두 판 즐기기 (20분 이하)",
+            "values": {
+              "4": 70
+            },
+            "prefs": {
+              "session": "short"
+            },
+            "id": "0"
+          },
+          {
+            "label": "적당히 집중해서 즐기기 (21~60분)",
+            "values": {},
+            "prefs": {
+              "session": "medium"
+            },
+            "id": "1"
+          },
+          {
+            "label": "오래 몰입해서 즐기기 (1시간 초과)",
+            "values": {
+              "3": 85
+            },
+            "prefs": {
+              "session": "long"
+            },
+            "id": "2"
+          },
+          {
+            "label": "상황에 따라 달라요.",
+            "values": {},
+            "prefs": {},
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q3",
+        "field": "purpose",
+        "title": "게임에서 가장 중요하게 생각하는 재미는 무엇인가요? (최대 2개 선택)",
+        "max": 2,
+        "options": [
+          {
+            "label": "액션 / 전투: 직접 싸우고 움직이며 느끼는 시원한 재미",
+            "values": {
+              "0": 95,
+              "4": 15
+            },
+            "prefs": {
+              "purpose": "전투의 손맛"
+            },
+            "id": "0"
+          },
+          {
+            "label": "전략 / 두뇌: 생각하고 계획을 세워 문제를 해결하는 재미",
+            "values": {
+              "1": 95
+            },
+            "prefs": {
+              "purpose": "전략과 문제 해결"
+            },
+            "id": "1"
+          },
+          {
+            "label": "스토리 / 몰입: 흥미로운 이야기와 세계관에 빠져드는 재미",
+            "values": {
+              "3": 95
+            },
+            "prefs": {
+              "purpose": "이야기에 몰입하기"
+            },
+            "id": "2"
+          },
+          {
+            "label": "탐험 / 자유도: 새로운 장소와 숨겨진 요소를 발견하는 재미",
+            "values": {
+              "2": 95
+            },
+            "prefs": {
+              "purpose": "새로운 발견"
+            },
+            "id": "3"
+          },
+          {
+            "label": "성장 / 경영: 캐릭터나 장비를 키우고 무언가를 만들어가는 재미",
+            "values": {
+              "2": 75,
+              "4": 90
+            },
+            "prefs": {
+              "purpose": "성장과 경영"
+            },
+            "id": "4"
+          },
+          {
+            "label": "특별히 선호하는 요소가 없어요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "5"
+          }
+        ]
+      },
+      {
+        "id": "q4",
+        "field": "social",
+        "title": "즐겨 하는 플레이 방식을 모두 골라 주세요.",
+        "max": 4,
+        "options": [
+          {
+            "label": "싱글 플레이: 혼자 내 페이스대로 즐기는 것이 좋아요.",
+            "values": {
+              "4": 75,
+              "5": 10
+            },
+            "prefs": {
+              "social": "solo"
+            },
+            "id": "0"
+          },
+          {
+            "label": "협동 플레이: 다른 사람과 함께 목표를 달성하는 것이 좋아요.",
+            "values": {
+              "4": 65,
+              "5": 35
+            },
+            "prefs": {
+              "social": "coop"
+            },
+            "id": "1"
+          },
+          {
+            "label": "경쟁 플레이: 다른 사람과 실력을 겨루는 것이 좋아요.",
+            "values": {
+              "5": 95
+            },
+            "prefs": {
+              "social": "pvp"
+            },
+            "id": "2"
+          },
+          {
+            "label": "상관없어요. 게임에 따라 모두 괜찮아요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q5",
+        "field": "mechanics",
+        "title": "얼마나 빠르게 반응해야 하는 게임을 선호하시나요?",
+        "max": 1,
+        "options": [
+          {
+            "label": "빠르게 보고 바로 반응하기",
+            "values": {
+              "0": 90
+            },
+            "prefs": {},
+            "id": "0"
+          },
+          {
+            "label": "적당한 속도로 반응하기",
+            "values": {
+              "0": 50
+            },
+            "prefs": {},
+            "id": "1"
+          },
+          {
+            "label": "시간에 쫓기지 않고 내 속도로 진행하기",
+            "values": {
+              "0": 15
+            },
+            "prefs": {},
+            "id": "2"
+          },
+          {
+            "label": "속도는 상관없어요",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q6",
+        "field": "avoid",
+        "title": "게임을 할 때 피하고 싶은 요소는 무엇인가요?",
+        "max": 5,
+        "options": [
+          {
+            "label": "3D 시점 멀미 및 눈의 피로",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "motion"
+              ]
+            },
+            "id": "0"
+          },
+          {
+            "label": "과도한 반복 플레이와 파밍",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "grind"
+              ]
+            },
+            "id": "1"
+          },
+          {
+            "label": "과도한 결제 유도 및 가챠 시스템",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "monetization"
+              ]
+            },
+            "id": "2"
+          },
+          {
+            "label": "지나치게 복잡한 시스템과 퍼즐",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "complex"
+              ]
+            },
+            "id": "3"
+          },
+          {
+            "label": "다른 사람과의 대전에서 오는 스트레스",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "pvp"
+              ]
+            },
+            "id": "4"
+          },
+          {
+            "label": "특별히 피하고 싶은 요소가 없어요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "5"
+          }
+        ]
+      },
+      {
+        "id": "q7",
+        "field": "visual",
+        "title": "어떤 그래픽과 그림체의 게임을 선호하시나요? (최대 2개 선택)",
+        "max": 2,
+        "options": [
+          {
+            "label": "실사형 3D: 실제 영화나 현실처럼 사실적이고 화려한 그래픽",
+            "values": {},
+            "prefs": {
+              "visual": "realistic"
+            },
+            "id": "0"
+          },
+          {
+            "label": "애니메이션 / 서브컬처: 웹툰이나 애니메이션 같은 그림체",
+            "values": {},
+            "prefs": {
+              "visual": "anime"
+            },
+            "id": "1"
+          },
+          {
+            "label": "도트 / 픽셀 아트: 레트로하고 아기자기한 그래픽",
+            "values": {},
+            "prefs": {
+              "visual": "pixel"
+            },
+            "id": "2"
+          },
+          {
+            "label": "캐주얼 / 동화풍: 귀엽고 따뜻한 분위기의 그림체",
+            "values": {},
+            "prefs": {
+              "visual": "casual"
+            },
+            "id": "3"
+          },
+          {
+            "label": "그래픽 스타일은 상관없어요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "4"
+          }
+        ]
+      }
+    ],
+    "nongamer": [
+      {
+        "id": "q1",
+        "field": "platform",
+        "title": "게임을 즐긴다면 어떤 기기를 사용하는 것이 가장 편할 것 같나요?",
+        "max": 5,
+        "options": [
+          {
+            "label": "PC / 노트북",
+            "values": {},
+            "prefs": {
+              "platforms": [
+                "pc"
+              ]
+            },
+            "id": "0"
+          },
+          {
+            "label": "콘솔 (PlayStation, Nintendo Switch, Xbox 등)",
+            "values": {},
+            "prefs": {
+              "platforms": [
+                "console"
+              ]
+            },
+            "id": "1"
+          },
+          {
+            "label": "휴대용 게임 PC (Steam Deck, ROG Ally 등)",
+            "values": {},
+            "prefs": {
+              "platforms": [
+                "umpc"
+              ]
+            },
+            "id": "2"
+          },
+          {
+            "label": "기기는 상관없어요.",
+            "values": {},
+            "prefs": {
+              "platforms": [],
+              "none": true
+            },
+            "id": "3"
+          },
+          {
+            "label": "잘 모르겠어요.",
+            "values": {},
+            "prefs": {
+              "platforms": [],
+              "none": true
+            },
+            "id": "4"
+          }
+        ]
+      },
+      {
+        "id": "q2",
+        "field": "session",
+        "title": "게임을 한다면 한 번에 어느 정도 시간을 투자하고 싶으신가요?",
+        "max": 1,
+        "options": [
+          {
+            "label": "짧게 즐기기 (20분 이하)",
+            "values": {
+              "4": 75
+            },
+            "prefs": {
+              "session": "short"
+            },
+            "id": "0"
+          },
+          {
+            "label": "적당히 즐기기 (21~60분)",
+            "values": {},
+            "prefs": {
+              "session": "medium"
+            },
+            "id": "1"
+          },
+          {
+            "label": "오래 집중해서 즐기기 (1시간 초과)",
+            "values": {
+              "3": 85
+            },
+            "prefs": {
+              "session": "long"
+            },
+            "id": "2"
+          },
+          {
+            "label": "상황에 따라 달라요.",
+            "values": {},
+            "prefs": {},
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q3",
+        "field": "purpose",
+        "title": "게임을 한다면 어떤 재미를 가장 경험해 보고 싶으신가요? (최대 2개 선택)",
+        "max": 2,
+        "options": [
+          {
+            "label": "액션과 움직임: 직접 캐릭터를 움직이고 활동하며 느끼는 시원한 재미",
+            "values": {
+              "0": 90
+            },
+            "prefs": {
+              "purpose": "전투의 손맛"
+            },
+            "id": "0"
+          },
+          {
+            "label": "이야기와 감상: 영화나 드라마처럼 흥미로운 이야기에 빠지는 재미",
+            "values": {
+              "3": 95
+            },
+            "prefs": {
+              "purpose": "이야기에 몰입하기"
+            },
+            "id": "1"
+          },
+          {
+            "label": "탐험과 발견: 새로운 장소와 신기한 것들을 찾아내는 재미",
+            "values": {
+              "2": 95
+            },
+            "prefs": {
+              "purpose": "새로운 발견"
+            },
+            "id": "2"
+          },
+          {
+            "label": "성장과 성취: 무언가를 모으고 키우며 완성하는 재미",
+            "values": {
+              "2": 75,
+              "4": 90
+            },
+            "prefs": {
+              "purpose": "성장과 성취"
+            },
+            "id": "3"
+          },
+          {
+            "label": "전략과 문제 해결: 생각하고 계획하며 문제를 해결하는 재미",
+            "values": {
+              "1": 95
+            },
+            "prefs": {
+              "purpose": "전략과 문제 해결"
+            },
+            "id": "4"
+          },
+          {
+            "label": "아직 잘 모르겠어요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "5"
+          }
+        ]
+      },
+      {
+        "id": "q4",
+        "field": "social",
+        "title": "어떤 방식으로 게임을 즐기고 싶으신가요?",
+        "max": 4,
+        "options": [
+          {
+            "label": "혼자 즐기기: 다른 사람의 방해 없이 내 속도로 즐기는 것이 좋아요.",
+            "values": {
+              "4": 90,
+              "5": 10
+            },
+            "prefs": {
+              "social": "solo"
+            },
+            "id": "0"
+          },
+          {
+            "label": "함께 즐기기: 다른 사람과 협력하며 목표를 달성하는 것이 좋아요.",
+            "values": {
+              "4": 65,
+              "5": 35
+            },
+            "prefs": {
+              "social": "coop"
+            },
+            "id": "1"
+          },
+          {
+            "label": "경쟁하며 즐기기: 다른 사람과 승부를 겨루는 것도 좋아요.",
+            "values": {
+              "5": 90
+            },
+            "prefs": {
+              "social": "pvp"
+            },
+            "id": "2"
+          },
+          {
+            "label": "상관없어요. 상황에 따라 모두 괜찮아요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q5",
+        "field": "mechanics",
+        "title": "얼마나 빠르게 반응해야 하는 게임을 선호하시나요?",
+        "max": 1,
+        "options": [
+          {
+            "label": "빠르게 보고 바로 반응하기",
+            "values": {
+              "0": 90
+            },
+            "prefs": {},
+            "id": "0"
+          },
+          {
+            "label": "적당한 속도로 반응하기",
+            "values": {
+              "0": 50
+            },
+            "prefs": {},
+            "id": "1"
+          },
+          {
+            "label": "시간에 쫓기지 않고 내 속도로 진행하기",
+            "values": {
+              "0": 15
+            },
+            "prefs": {},
+            "id": "2"
+          },
+          {
+            "label": "속도는 상관없어요",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "3"
+          }
+        ]
+      },
+      {
+        "id": "q6",
+        "field": "avoid",
+        "title": "게임을 한다면 어떤 요소가 가장 부담스럽거나 싫을 것 같나요?",
+        "max": 7,
+        "options": [
+          {
+            "label": "복잡한 규칙을 배우거나 어려운 문제를 풀어야 하는 것",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "complex"
+              ]
+            },
+            "id": "0"
+          },
+          {
+            "label": "조작이 어렵고 여러 번 실패해야 하는 것",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "difficulty"
+              ]
+            },
+            "id": "1"
+          },
+          {
+            "label": "반복적인 결제 유도",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "monetization"
+              ]
+            },
+            "id": "2"
+          },
+          {
+            "label": "플레이를 끊는 광고",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "ads"
+              ]
+            },
+            "id": "3"
+          },
+          {
+            "label": "화면이 어지럽거나 눈이 피로해지는 것",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "motion"
+              ]
+            },
+            "id": "4"
+          },
+          {
+            "label": "지나치게 무섭거나 잔혹한 장면",
+            "values": {},
+            "prefs": {
+              "avoid": [
+                "horror"
+              ]
+            },
+            "id": "5"
+          },
+          {
+            "label": "특별히 싫어하는 요소가 없어요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "6"
+          }
+        ]
+      },
+      {
+        "id": "q7",
+        "field": "visual",
+        "title": "어떤 그래픽과 그림체의 게임이 가장 마음에 드시나요? (최대 2개 선택)",
+        "max": 2,
+        "options": [
+          {
+            "label": "실사형 3D: 실제 영화나 현실처럼 사실적이고 입체적인 그래픽",
+            "values": {},
+            "prefs": {
+              "visual": "realistic"
+            },
+            "id": "0"
+          },
+          {
+            "label": "애니메이션 / 일러스트: 웹툰이나 애니메이션처럼 감성적인 그림체",
+            "values": {},
+            "prefs": {
+              "visual": "anime"
+            },
+            "id": "1"
+          },
+          {
+            "label": "도트 / 픽셀 아트: 귀엽고 아기자기한 레트로 스타일",
+            "values": {},
+            "prefs": {
+              "visual": "pixel"
+            },
+            "id": "2"
+          },
+          {
+            "label": "캐주얼 / 동화풍: 따뜻하고 편안한 분위기의 그림체",
+            "values": {},
+            "prefs": {
+              "visual": "casual"
+            },
+            "id": "3"
+          },
+          {
+            "label": "특별히 선호하는 스타일이 없어요.",
+            "values": {},
+            "prefs": {
+              "none": true
+            },
+            "id": "4"
+          }
+        ]
+      }
+    ]
+  },
+  "profile": [
+    {
+      "id": "p1",
+      "field": "primary_device",
+      "title": "가장 자주 사용할 게임 기기는 무엇인가요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "PC / 노트북",
+          "values": {},
+          "prefs": {
+            "primaryDevice": "pc"
+          },
+          "id": "0"
+        },
+        {
+          "label": "콘솔 (PlayStation, Nintendo Switch, Xbox 등)",
+          "values": {},
+          "prefs": {
+            "primaryDevice": "console"
+          },
+          "id": "1"
+        },
+        {
+          "label": "휴대용 게임 PC (Steam Deck, ROG Ally 등)",
+          "values": {},
+          "prefs": {
+            "primaryDevice": "umpc"
+          },
+          "id": "2"
+        },
+        {
+          "label": "아직 정하지 않았어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "field": "weekly_time",
+      "title": "일주일에 게임에 쓸 수 있는 시간은 어느 정도인가요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "1시간 미만",
+          "values": {},
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "1시간 이상 ~ 3시간 미만",
+          "values": {},
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "3시간 이상 ~ 7시간 미만",
+          "values": {},
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "7시간 이상",
+          "values": {},
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "일정하지 않아요",
+          "values": {},
+          "prefs": {},
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "field": "genre",
+      "title": "해 보고 싶은 게임 장르를 골라 주세요.",
+      "max": 2,
+      "options": [
+        {
+          "label": "역할극·모험",
+          "values": {
+            "2": 80,
+            "3": 80
+          },
+          "prefs": {
+            "genre": "RPG"
+          },
+          "id": "0"
+        },
+        {
+          "label": "액션",
+          "values": {
+            "0": 90
+          },
+          "prefs": {
+            "genre": "액션"
+          },
+          "id": "1"
+        },
+        {
+          "label": "슈팅",
+          "values": {
+            "0": 85
+          },
+          "prefs": {
+            "genre": "슈팅"
+          },
+          "id": "2"
+        },
+        {
+          "label": "전략·경영",
+          "values": {
+            "1": 90
+          },
+          "prefs": {
+            "genre": "전략"
+          },
+          "id": "3"
+        },
+        {
+          "label": "퍼즐",
+          "values": {
+            "1": 90
+          },
+          "prefs": {
+            "genre": "퍼즐"
+          },
+          "id": "4"
+        },
+        {
+          "label": "로그라이크 (매번 달라지는 도전)",
+          "values": {
+            "5": 75,
+            "2": 75
+          },
+          "prefs": {
+            "genre": "로그라이크"
+          },
+          "id": "5"
+        },
+        {
+          "label": "생활·꾸미기",
+          "values": {
+            "4": 95
+          },
+          "prefs": {
+            "genre": "힐링"
+          },
+          "id": "6"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "7"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "field": "difficulty",
+      "title": "어느 정도의 게임 난이도를 선호하시나요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "쉽고 부담 없이",
+          "values": {
+            "4": 85
+          },
+          "prefs": {
+            "avoid": [
+              "difficulty"
+            ]
+          },
+          "id": "0"
+        },
+        {
+          "label": "적당한 도전",
+          "values": {
+            "5": 50
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "여러 번 시도할 만큼 어렵게",
+          "values": {
+            "5": 90
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "field": "visual",
+      "title": "어떤 그림체를 선호하시나요? 첫 설문에서 고른 답을 그대로 쓰거나 바꿀 수 있어요.",
+      "max": 2,
+      "options": [
+        {
+          "label": "실사형 3D: 실제 영화나 현실처럼 사실적이고 화려한 그래픽",
+          "values": {},
+          "prefs": {
+            "visual": "realistic"
+          },
+          "id": "0"
+        },
+        {
+          "label": "애니메이션 / 서브컬처: 웹툰이나 애니메이션 같은 그림체",
+          "values": {},
+          "prefs": {
+            "visual": "anime"
+          },
+          "id": "1"
+        },
+        {
+          "label": "도트 / 픽셀 아트: 레트로하고 아기자기한 그래픽",
+          "values": {},
+          "prefs": {
+            "visual": "pixel"
+          },
+          "id": "2"
+        },
+        {
+          "label": "캐주얼 / 동화풍: 귀엽고 따뜻한 분위기의 그림체",
+          "values": {},
+          "prefs": {
+            "visual": "casual"
+          },
+          "id": "3"
+        },
+        {
+          "label": "그래픽 스타일은 상관없어요.",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "field": "control",
+      "title": "버튼 수와 입력 타이밍 면에서 어떤 조작이 편한가요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "버튼이 적고 타이밍이 넉넉한 조작",
+          "values": {
+            "0": 15
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "여러 버튼을 쓰되 타이밍은 여유로운 조작",
+          "values": {
+            "0": 50
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "버튼을 조합하고 타이밍까지 맞추는 조작",
+          "values": {
+            "0": 95
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p7",
+      "field": "combat",
+      "title": "전투에서 어떤 순간이 가장 재미있나요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "공격을 피하고 반격할 때",
+          "values": {
+            "0": 95
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "적의 약점을 파악할 때",
+          "values": {
+            "1": 85
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "기술을 조합해 강한 공격을 만들 때",
+          "values": {
+            "0": 80,
+            "1": 80
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "동료와 힘을 합칠 때",
+          "values": {
+            "1": 65
+          },
+          "prefs": {
+            "social": "coop"
+          },
+          "id": "3"
+        },
+        {
+          "label": "전투를 선호하지 않아요",
+          "values": {},
+          "prefs": {
+            "none": true,
+            "purpose": "전투 외 콘텐츠"
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p8",
+      "field": "camera",
+      "title": "어떤 카메라 시점이 편한가요?",
+      "max": 5,
+      "options": [
+        {
+          "label": "내 눈으로 보는 1인칭",
+          "values": {},
+          "prefs": {
+            "camera": "first"
+          },
+          "id": "0"
+        },
+        {
+          "label": "인물을 뒤에서 보는 3인칭",
+          "values": {},
+          "prefs": {
+            "camera": "third"
+          },
+          "id": "1"
+        },
+        {
+          "label": "위에서 내려다보기",
+          "values": {},
+          "prefs": {
+            "camera": "top"
+          },
+          "id": "2"
+        },
+        {
+          "label": "옆에서 바라보기",
+          "values": {},
+          "prefs": {
+            "camera": "two"
+          },
+          "id": "3"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p9",
+      "field": "strategy",
+      "title": "계획을 세울 때 어떤 판단이 즐거운가요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "한정된 자원 배분",
+          "values": {
+            "1": 90
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "팀과 장비 조합",
+          "values": {
+            "1": 85
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "다음 수 예측",
+          "values": {
+            "1": 95
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "지형과 경로 활용",
+          "values": {
+            "1": 75,
+            "2": 80
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "전략 요소에 관심 없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p10",
+      "field": "growth_reward",
+      "title": "어떤 성장 보상을 받으면 가장 만족스럽나요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "새로운 기술 해금",
+          "values": {
+            "0": 75
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "강한 장비 획득",
+          "values": {
+            "5": 75
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "탐험할 지역 확장",
+          "values": {
+            "2": 90
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "새 외형과 꾸미기 아이템",
+          "values": {
+            "3": 70
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p11",
+      "field": "party_role",
+      "title": "협동할 때 맡고 싶은 역할을 모두 골라 주세요.",
+      "max": 5,
+      "options": [
+        {
+          "label": "공격하기",
+          "values": {
+            "0": 90
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "앞에서 팀을 보호하기",
+          "values": {
+            "1": 70
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "회복·지원하기",
+          "values": {
+            "4": 75
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "전략 짜기·정찰하기",
+          "values": {
+            "1": 85,
+            "2": 65
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "협동하지 않아요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p12",
+      "field": "pvp_format",
+      "title": "사람과 겨루는 방식 중 즐기고 싶은 것을 골라 주세요.",
+      "max": 4,
+      "options": [
+        {
+          "label": "1대1 대전",
+          "values": {
+            "5": 85
+          },
+          "prefs": {
+            "social": "pvp"
+          },
+          "id": "0"
+        },
+        {
+          "label": "팀 대 팀 대전",
+          "values": {
+            "5": 85
+          },
+          "prefs": {
+            "social": "pvp"
+          },
+          "id": "1"
+        },
+        {
+          "label": "기록·점수 겨루기",
+          "values": {
+            "5": 80
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "경쟁하지 않아요",
+          "values": {},
+          "prefs": {
+            "none": true,
+            "avoid": [
+              "pvp"
+            ]
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p13",
+      "field": "coop_activity",
+      "title": "함께 플레이할 때 무엇을 하고 싶나요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "보스·임무 공략",
+          "values": {
+            "0": 75,
+            "1": 75
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "건설·농장 운영",
+          "values": {
+            "4": 85
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "탐험·발견",
+          "values": {
+            "2": 90
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "퍼즐 해결",
+          "values": {
+            "1": 95
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "협동하지 않아요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p14",
+      "field": "exploration",
+      "title": "새로운 지역을 어떤 방식으로 탐험하고 싶나요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "지도 없이 자유롭게",
+          "values": {
+            "2": 95
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "단서를 따라 길 찾기",
+          "values": {
+            "1": 80,
+            "2": 75
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "표시된 길을 따라가기",
+          "values": {
+            "2": 45
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p15",
+      "field": "customize",
+      "title": "게임에서 어떤 것을 꾸미고 싶나요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "캐릭터 외형",
+          "values": {
+            "3": 80
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "집이나 마을",
+          "values": {
+            "4": 85,
+            "2": 70
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "장비와 탈것",
+          "values": {
+            "2": 75
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "공간 배치와 건축",
+          "values": {
+            "1": 70,
+            "2": 85
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "꾸미기에 관심 없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p16",
+      "field": "audio_importance",
+      "title": "게임을 고를 때 음악과 효과음은 얼마나 중요한가요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "매우 중요해요",
+          "values": {},
+          "prefs": {
+            "audio": "매우 중요"
+          },
+          "id": "0"
+        },
+        {
+          "label": "어느 정도 중요해요",
+          "values": {},
+          "prefs": {
+            "audio": "보통"
+          },
+          "id": "1"
+        },
+        {
+          "label": "거의 중요하지 않아요",
+          "values": {},
+          "prefs": {
+            "audio": "낮음"
+          },
+          "id": "2"
+        }
+      ]
+    },
+    {
+      "id": "p17",
+      "field": "mood",
+      "title": "게임에서 느끼고 싶은 분위기는 어떤 쪽인가요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "따뜻하고 평온한",
+          "values": {
+            "4": 90
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "긴장감 있고 어두운",
+          "values": {
+            "3": 85
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "신비롭고 몽환적인",
+          "values": {
+            "3": 85,
+            "2": 70
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "경쾌하고 유쾌한",
+          "values": {
+            "4": 75
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p18",
+      "field": "after_failure",
+      "title": "어려운 구간에서 실패하면 다음에 어떻게 하고 싶나요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "바로 다시 도전하기",
+          "values": {
+            "5": 95
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "전략이나 장비 바꾸기",
+          "values": {
+            "1": 90
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "힌트를 보고 재시도하기",
+          "values": {
+            "1": 60
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "난이도를 낮추거나 건너뛰기",
+          "values": {
+            "4": 85
+          },
+          "prefs": {
+            "avoid": [
+              "difficulty"
+            ]
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p19",
+      "field": "side_activity",
+      "title": "본편을 진행하는 중 어떤 추가 활동을 하고 싶나요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "숨은 장소 탐색",
+          "values": {
+            "2": 90
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "아이템·도감 수집",
+          "values": {
+            "2": 95
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "인물의 곁이야기 보기",
+          "values": {
+            "3": 95
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "선택 도전 과제",
+          "values": {
+            "5": 90
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "본편만 진행하고 싶어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p20",
+      "field": "world",
+      "title": "선호하는 게임 세계관을 골라 주세요.",
+      "max": 2,
+      "options": [
+        {
+          "label": "판타지",
+          "values": {},
+          "prefs": {
+            "world": "판타지"
+          },
+          "id": "0"
+        },
+        {
+          "label": "공상 과학",
+          "values": {},
+          "prefs": {
+            "world": "공상 과학"
+          },
+          "id": "1"
+        },
+        {
+          "label": "포스트 아포칼립스",
+          "values": {},
+          "prefs": {
+            "world": "포스트 아포칼립스"
+          },
+          "id": "2"
+        },
+        {
+          "label": "역사",
+          "values": {},
+          "prefs": {
+            "world": "역사"
+          },
+          "id": "3"
+        },
+        {
+          "label": "현대 일상",
+          "values": {},
+          "prefs": {
+            "world": "현대 일상"
+          },
+          "id": "4"
+        },
+        {
+          "label": "밀리터리",
+          "values": {},
+          "prefs": {
+            "world": "밀리터리"
+          },
+          "id": "5"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "6"
+        }
+      ]
+    },
+    {
+      "id": "p21",
+      "field": "narrative",
+      "title": "어떤 방식으로 이야기를 접하고 싶나요?",
+      "max": 2,
+      "options": [
+        {
+          "label": "영화 같은 장면을 보며",
+          "values": {
+            "3": 95
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "대화와 선택을 통해",
+          "values": {
+            "3": 90,
+            "1": 70
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "장소와 단서를 찾아가며",
+          "values": {
+            "2": 85,
+            "3": 80
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "짧은 설명만 보고 직접 플레이하며",
+          "values": {
+            "0": 65
+          },
+          "prefs": {
+            "avoid": [
+              "text"
+            ]
+          },
+          "id": "3"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p22",
+      "field": "pause",
+      "title": "플레이를 중간에 멈추거나 저장할 수 있는 기능은 얼마나 중요한가요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "언제든 저장하고 멈출 수 있어야 해요",
+          "values": {},
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "구간 사이에서만 가능해도 괜찮아요",
+          "values": {},
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "중간 저장이나 일시 정지는 중요하지 않아요",
+          "values": {},
+          "prefs": {},
+          "id": "2"
+        }
+      ]
+    },
+    {
+      "id": "p23",
+      "field": "parallel",
+      "title": "플레이하면서 함께 하고 싶은 활동이 있나요?",
+      "max": 4,
+      "options": [
+        {
+          "label": "음악 듣기",
+          "values": {},
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "영상·방송 보기",
+          "values": {},
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "친구와 대화하기",
+          "values": {},
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "게임에만 집중하고 싶어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p24",
+      "field": "growth_speed",
+      "title": "어느 정도의 성장 속도를 원하시나요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "빠르게",
+          "values": {},
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "천천히",
+          "values": {},
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "2"
+        }
+      ]
+    },
+    {
+      "id": "p25",
+      "field": "screen_avoid",
+      "title": "불편한 화면 요소를 모두 골라 주세요.",
+      "max": 5,
+      "options": [
+        {
+          "label": "빠른 카메라 움직임",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "motion"
+            ]
+          },
+          "id": "0"
+        },
+        {
+          "label": "강한 섬광",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "flash"
+            ]
+          },
+          "id": "1"
+        },
+        {
+          "label": "작은 글자",
+          "values": {},
+          "prefs": {
+            "accessibility": "큰 글씨"
+          },
+          "id": "2"
+        },
+        {
+          "label": "알아보기 어려운 화면",
+          "values": {},
+          "prefs": {
+            "accessibility": "명확한 화면"
+          },
+          "id": "3"
+        },
+        {
+          "label": "없음",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p26",
+      "field": "stop_factors",
+      "title": "플레이를 중단하게 만드는 요인을 모두 골라 주세요.",
+      "max": 6,
+      "options": [
+        {
+          "label": "지나친 반복 작업",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "grind"
+            ]
+          },
+          "id": "0"
+        },
+        {
+          "label": "지나치게 어려운 구간",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "difficulty"
+            ]
+          },
+          "id": "1"
+        },
+        {
+          "label": "복잡한 규칙",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "complex"
+            ]
+          },
+          "id": "2"
+        },
+        {
+          "label": "잦은 결제 유도",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "monetization"
+            ]
+          },
+          "id": "3"
+        },
+        {
+          "label": "강제 광고",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "ads"
+            ]
+          },
+          "id": "4"
+        },
+        {
+          "label": "없음",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "5"
+        }
+      ]
+    },
+    {
+      "id": "p27",
+      "field": "share",
+      "title": "게임 성과를 누구에게 보여주고 싶나요?",
+      "max": 1,
+      "options": [
+        {
+          "label": "나만 보기",
+          "values": {},
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "친구에게만 공유",
+          "values": {},
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "누구에게나 공개",
+          "values": {},
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "상관없어요",
+          "values": {},
+          "prefs": {},
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p28",
+      "field": "content_avoid",
+      "title": "피하고 싶은 콘텐츠 소재를 모두 골라 주세요.",
+      "max": 4,
+      "options": [
+        {
+          "label": "공포 연출",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "horror"
+            ]
+          },
+          "id": "0"
+        },
+        {
+          "label": "잔혹한 폭력 묘사",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "gore"
+            ]
+          },
+          "id": "1"
+        },
+        {
+          "label": "성적 소재",
+          "values": {},
+          "prefs": {
+            "avoid": [
+              "mature"
+            ]
+          },
+          "id": "2"
+        },
+        {
+          "label": "없음",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "3"
+        }
+      ]
+    },
+    {
+      "id": "p29",
+      "field": "goal",
+      "title": "게임을 하는 가장 큰 이유 하나를 골라 주세요.",
+      "max": 1,
+      "options": [
+        {
+          "label": "이야기에 몰입하기",
+          "values": {
+            "3": 95
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "도전하고 실력을 키우기",
+          "values": {
+            "5": 90,
+            "0": 80
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "편안하게 쉬기",
+          "values": {
+            "4": 95
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "사람들과 어울리기",
+          "values": {},
+          "prefs": {
+            "social": "coop"
+          },
+          "id": "3"
+        },
+        {
+          "label": "새로운 세계를 발견하기",
+          "values": {
+            "2": 95
+          },
+          "prefs": {},
+          "id": "4"
+        }
+      ]
+    },
+    {
+      "id": "p30",
+      "field": "after_end",
+      "title": "본편을 끝낸 뒤 무엇을 하고 싶나요?",
+      "max": 5,
+      "options": [
+        {
+          "label": "남은 수집품과 도전 과제 완성",
+          "values": {
+            "2": 90
+          },
+          "prefs": {},
+          "id": "0"
+        },
+        {
+          "label": "다른 결말 보기",
+          "values": {
+            "3": 90
+          },
+          "prefs": {},
+          "id": "1"
+        },
+        {
+          "label": "더 높은 난이도로 다시 도전",
+          "values": {
+            "5": 95
+          },
+          "prefs": {},
+          "id": "2"
+        },
+        {
+          "label": "추가 에피소드 즐기기",
+          "values": {
+            "3": 85
+          },
+          "prefs": {},
+          "id": "3"
+        },
+        {
+          "label": "종료 후 다른 게임으로 이동",
+          "values": {},
+          "prefs": {
+            "none": true
+          },
+          "id": "4"
+        }
+      ]
+    }
+  ]
+}

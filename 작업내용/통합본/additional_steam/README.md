@@ -1,0 +1,12 @@
+# Steam 추가 수집
+- 조회 시각: 2026-11-25T11:19:09+09:00 (한국 시간)
+- 기준: 기존 622개 CSV의 Steam AppID. API 목록: {'TOP100': 100, 'specials': 10, 'new_releases': 30, 'news': 48}. 뉴스는 프로젝트 설정상 12개 대상 게임의 기사로, Steam 전체 신작 목록과 다릅니다.
+- 소스별 미수집 AppID: {'TOP100': 32, 'specials': 3, 'new_releases': 30, 'news': 0}. 출처가 중복될 수 있으며 전체 미수집 고유 AppID는 64개입니다.
+- 기존 팀 CSV와 헤더·열 순서 동일. 기존 AppID와 중복 없음. 리뷰 수 합계 검증.
+- games_additional.csv: Steam 상세와 리뷰 집계까지 확인한 59개 행.
+- games_partial.csv: Steam 상세는 받았으나 리뷰 집계 미확인 0개. 기존 로더는 숫자를 요구하므로 병합 전에 보완하세요.
+- missing_apps_audit.csv: 전체 미수집 목록과 분류. {'collected_us_fallback': 3, 'collected': 56, 'non_game': 5}. 상점 상세가 비공개/미제공/요청 실패인 항목은 임의로 채우지 않았습니다.
+- additional_media.json: API가 반환한 스크린샷 647개와 가격 원본 필드. 이미지 URL 수집이며 각 파일의 다운로드는 별도입니다.
+- steam_feed_snapshot.json: 실제 조회한 순위·뉴스·할인·신작 목록. 가격은 API 최소 화폐 단위이며 지역·통화에 따라 다릅니다.
+- 한국 상점에서 상세 미제공 시 미국 상점의 Steam 상세만 보완했습니다. 미국 가격은 포함하지 않았습니다. 대조표의 detail_region으로 확인할 수 있습니다.
+- IGDB 인증 호출 환경이 없어 IGDB 열은 공란입니다. 이 파일은 Steam 수집 결과이며 DB 등록 및 기존 데이터 수정은 하지 않았습니다.

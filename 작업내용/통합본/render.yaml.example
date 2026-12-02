@@ -1,0 +1,46 @@
+# Copy to render.yaml only after final integration / approval.
+# Repository root must contain runtime/ and RecomEngine3/.
+services:
+  - type: web
+    name: recomengine-web
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: USE_MOCK_DB
+        value: 'false'
+      - key: COOKIE_SECURE
+        value: 'true'
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: IGDB_CLIENT_ID
+        sync: false
+      - key: IGDB_CLIENT_SECRET
+        sync: false
+  - type: cron
+    name: recomengine-daily-refresh
+    runtime: python
+    region: singapore
+    schedule: '0 19 * * *'
+    buildCommand: pip install -r runtime/requirements.txt
+    startCommand: cd runtime && python -m scripts.run_daily_catalog_refresh
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.12.8'
+      - key: PYTHONUNBUFFERED
+        value: '1'
+      - key: CATALOG_REFRESH_MODE
+        value: manifest
+      - key: CATALOG_REFRESH_ALLOW_WRITE
+        value: 'NO'
+      - key: USE_MOCK_DB
+        value: 'false'

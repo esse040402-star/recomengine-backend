@@ -1,0 +1,1262 @@
+{
+  "collected_at": "2026-11-25T11:19:09+09:00",
+  "feed": [
+    {
+      "source": "TOP100",
+      "app": 730,
+      "rank": 1,
+      "players": 404256
+    },
+    {
+      "source": "TOP100",
+      "app": 570,
+      "rank": 2,
+      "players": 353207
+    },
+    {
+      "source": "TOP100",
+      "app": 4262460,
+      "rank": 3,
+      "players": 252097
+    },
+    {
+      "source": "TOP100",
+      "app": 1422450,
+      "rank": 4,
+      "players": 169092
+    },
+    {
+      "source": "TOP100",
+      "app": 578080,
+      "rank": 5,
+      "players": 119802
+    },
+    {
+      "source": "TOP100",
+      "app": 3419430,
+      "rank": 6,
+      "players": 108156
+    },
+    {
+      "source": "TOP100",
+      "app": 3393110,
+      "rank": 7,
+      "players": 87507
+    },
+    {
+      "source": "TOP100",
+      "app": 1938090,
+      "rank": 8,
+      "players": 85125
+    },
+    {
+      "source": "TOP100",
+      "app": 440,
+      "rank": 9,
+      "players": 82228
+    },
+    {
+      "source": "TOP100",
+      "app": 2868840,
+      "rank": 10,
+      "players": 73652
+    },
+    {
+      "source": "TOP100",
+      "app": 1172470,
+      "rank": 11,
+      "players": 60864
+    },
+    {
+      "source": "TOP100",
+      "app": 431960,
+      "rank": 12,
+      "players": 57182
+    },
+    {
+      "source": "TOP100",
+      "app": 359550,
+      "rank": 13,
+      "players": 55782
+    },
+    {
+      "source": "TOP100",
+      "app": 2767030,
+      "rank": 14,
+      "players": 55036
+    },
+    {
+      "source": "TOP100",
+      "app": 1091500,
+      "rank": 15,
+      "players": 54546
+    },
+    {
+      "source": "TOP100",
+      "app": 3240220,
+      "rank": 16,
+      "players": 53994
+    },
+    {
+      "source": "TOP100",
+      "app": 381210,
+      "rank": 17,
+      "players": 53523
+    },
+    {
+      "source": "TOP100",
+      "app": 3678970,
+      "rank": 18,
+      "players": 50755
+    },
+    {
+      "source": "TOP100",
+      "app": 252490,
+      "rank": 19,
+      "players": 46676
+    },
+    {
+      "source": "TOP100",
+      "app": 1867240,
+      "rank": 20,
+      "players": 45837
+    },
+    {
+      "source": "TOP100",
+      "app": 5052450,
+      "rank": 21,
+      "players": 42876
+    },
+    {
+      "source": "TOP100",
+      "app": 1174180,
+      "rank": 22,
+      "players": 41737
+    },
+    {
+      "source": "TOP100",
+      "app": 230410,
+      "rank": 23,
+      "players": 41198
+    },
+    {
+      "source": "TOP100",
+      "app": 2357570,
+      "rank": 24,
+      "players": 40879
+    },
+    {
+      "source": "TOP100",
+      "app": 322170,
+      "rank": 25,
+      "players": 40450
+    },
+    {
+      "source": "TOP100",
+      "app": 438100,
+      "rank": 26,
+      "players": 38528
+    },
+    {
+      "source": "TOP100",
+      "app": 413150,
+      "rank": 27,
+      "players": 36601
+    },
+    {
+      "source": "TOP100",
+      "app": 238960,
+      "rank": 28,
+      "players": 36370
+    },
+    {
+      "source": "TOP100",
+      "app": 271590,
+      "rank": 29,
+      "players": 34787
+    },
+    {
+      "source": "TOP100",
+      "app": 4115450,
+      "rank": 30,
+      "players": 33439
+    },
+    {
+      "source": "TOP100",
+      "app": 1086940,
+      "rank": 31,
+      "players": 33040
+    },
+    {
+      "source": "TOP100",
+      "app": 1808500,
+      "rank": 32,
+      "players": 32678
+    },
+    {
+      "source": "TOP100",
+      "app": 1366800,
+      "rank": 33,
+      "players": 31388
+    },
+    {
+      "source": "TOP100",
+      "app": 236390,
+      "rank": 34,
+      "players": 30984
+    },
+    {
+      "source": "TOP100",
+      "app": 892970,
+      "rank": 35,
+      "players": 29290
+    },
+    {
+      "source": "TOP100",
+      "app": 4348910,
+      "rank": 36,
+      "players": 28617
+    },
+    {
+      "source": "TOP100",
+      "app": 1973530,
+      "rank": 37,
+      "players": 28508
+    },
+    {
+      "source": "TOP100",
+      "app": 108600,
+      "rank": 38,
+      "players": 28257
+    },
+    {
+      "source": "TOP100",
+      "app": 489830,
+      "rank": 39,
+      "players": 27421
+    },
+    {
+      "source": "TOP100",
+      "app": 3218350,
+      "rank": 40,
+      "players": 25890
+    },
+    {
+      "source": "TOP100",
+      "app": 550,
+      "rank": 41,
+      "players": 25827
+    },
+    {
+      "source": "TOP100",
+      "app": 2507950,
+      "rank": 42,
+      "players": 25338
+    },
+    {
+      "source": "TOP100",
+      "app": 250900,
+      "rank": 43,
+      "players": 25129
+    },
+    {
+      "source": "TOP100",
+      "app": 1222670,
+      "rank": 44,
+      "players": 23468
+    },
+    {
+      "source": "TOP100",
+      "app": 4530370,
+      "rank": 45,
+      "players": 22400
+    },
+    {
+      "source": "TOP100",
+      "app": 4080220,
+      "rank": 46,
+      "players": 22298
+    },
+    {
+      "source": "TOP100",
+      "app": 553850,
+      "rank": 47,
+      "players": 22189
+    },
+    {
+      "source": "TOP100",
+      "app": 1203620,
+      "rank": 48,
+      "players": 21936
+    },
+    {
+      "source": "TOP100",
+      "app": 1085660,
+      "rank": 49,
+      "players": 21416
+    },
+    {
+      "source": "TOP100",
+      "app": 2807960,
+      "rank": 50,
+      "players": 20800
+    },
+    {
+      "source": "TOP100",
+      "app": 216150,
+      "rank": 51,
+      "players": 20763
+    },
+    {
+      "source": "TOP100",
+      "app": 105600,
+      "rank": 52,
+      "players": 20728
+    },
+    {
+      "source": "TOP100",
+      "app": 221100,
+      "rank": 53,
+      "players": 20289
+    },
+    {
+      "source": "TOP100",
+      "app": 294100,
+      "rank": 54,
+      "players": 19957
+    },
+    {
+      "source": "TOP100",
+      "app": 39210,
+      "rank": 55,
+      "players": 19850
+    },
+    {
+      "source": "TOP100",
+      "app": 394360,
+      "rank": 56,
+      "players": 19626
+    },
+    {
+      "source": "TOP100",
+      "app": 289070,
+      "rank": 57,
+      "players": 19561
+    },
+    {
+      "source": "TOP100",
+      "app": 4623570,
+      "rank": 58,
+      "players": 19270
+    },
+    {
+      "source": "TOP100",
+      "app": 1623730,
+      "rank": 59,
+      "players": 18173
+    },
+    {
+      "source": "TOP100",
+      "app": 252950,
+      "rank": 60,
+      "players": 17788
+    },
+    {
+      "source": "TOP100",
+      "app": 4000,
+      "rank": 61,
+      "players": 17667
+    },
+    {
+      "source": "TOP100",
+      "app": 1142710,
+      "rank": 62,
+      "players": 17251
+    },
+    {
+      "source": "TOP100",
+      "app": 3241660,
+      "rank": 63,
+      "players": 17005
+    },
+    {
+      "source": "TOP100",
+      "app": 3321460,
+      "rank": 64,
+      "players": 16433
+    },
+    {
+      "source": "TOP100",
+      "app": 1245620,
+      "rank": 65,
+      "players": 16402
+    },
+    {
+      "source": "TOP100",
+      "app": 4126040,
+      "rank": 66,
+      "players": 15960
+    },
+    {
+      "source": "TOP100",
+      "app": 1158310,
+      "rank": 67,
+      "players": 15861
+    },
+    {
+      "source": "TOP100",
+      "app": 813780,
+      "rank": 68,
+      "players": 15387
+    },
+    {
+      "source": "TOP100",
+      "app": 2399830,
+      "rank": 69,
+      "players": 14721
+    },
+    {
+      "source": "TOP100",
+      "app": 227300,
+      "rank": 70,
+      "players": 14619
+    },
+    {
+      "source": "TOP100",
+      "app": 251570,
+      "rank": 71,
+      "players": 14519
+    },
+    {
+      "source": "TOP100",
+      "app": 1905180,
+      "rank": 72,
+      "players": 14484
+    },
+    {
+      "source": "TOP100",
+      "app": 284160,
+      "rank": 73,
+      "players": 14078
+    },
+    {
+      "source": "TOP100",
+      "app": 304930,
+      "rank": 74,
+      "players": 14069
+    },
+    {
+      "source": "TOP100",
+      "app": 5335510,
+      "rank": 75,
+      "players": 13593
+    },
+    {
+      "source": "TOP100",
+      "app": 3405690,
+      "rank": 76,
+      "players": 13240
+    },
+    {
+      "source": "TOP100",
+      "app": 261550,
+      "rank": 77,
+      "players": 13203
+    },
+    {
+      "source": "TOP100",
+      "app": 582660,
+      "rank": 78,
+      "players": 13170
+    },
+    {
+      "source": "TOP100",
+      "app": 376210,
+      "rank": 79,
+      "players": 13148
+    },
+    {
+      "source": "TOP100",
+      "app": 3932890,
+      "rank": 80,
+      "players": 13034
+    },
+    {
+      "source": "TOP100",
+      "app": 2300320,
+      "rank": 81,
+      "players": 12930
+    },
+    {
+      "source": "TOP100",
+      "app": 292030,
+      "rank": 82,
+      "players": 12467
+    },
+    {
+      "source": "TOP100",
+      "app": 322330,
+      "rank": 83,
+      "players": 12446
+    },
+    {
+      "source": "TOP100",
+      "app": 2139460,
+      "rank": 84,
+      "players": 12399
+    },
+    {
+      "source": "TOP100",
+      "app": 1665460,
+      "rank": 85,
+      "players": 12240
+    },
+    {
+      "source": "TOP100",
+      "app": 2073850,
+      "rank": 86,
+      "players": 12061
+    },
+    {
+      "source": "TOP100",
+      "app": 739630,
+      "rank": 87,
+      "players": 11867
+    },
+    {
+      "source": "TOP100",
+      "app": 2073620,
+      "rank": 88,
+      "players": 11857
+    },
+    {
+      "source": "TOP100",
+      "app": 427520,
+      "rank": 89,
+      "players": 11812
+    },
+    {
+      "source": "TOP100",
+      "app": 377160,
+      "rank": 90,
+      "players": 11713
+    },
+    {
+      "source": "TOP100",
+      "app": 1449850,
+      "rank": 91,
+      "players": 11698
+    },
+    {
+      "source": "TOP100",
+      "app": 526870,
+      "rank": 92,
+      "players": 11398
+    },
+    {
+      "source": "TOP100",
+      "app": 365670,
+      "rank": 93,
+      "players": 11396
+    },
+    {
+      "source": "TOP100",
+      "app": 8930,
+      "rank": 94,
+      "players": 10942
+    },
+    {
+      "source": "TOP100",
+      "app": 4891320,
+      "rank": 95,
+      "players": 10842
+    },
+    {
+      "source": "TOP100",
+      "app": 281990,
+      "rank": 96,
+      "players": 10689
+    },
+    {
+      "source": "TOP100",
+      "app": 291550,
+      "rank": 97,
+      "players": 10603
+    },
+    {
+      "source": "TOP100",
+      "app": 4019220,
+      "rank": 98,
+      "players": 10334
+    },
+    {
+      "source": "TOP100",
+      "app": 3527290,
+      "rank": 99,
+      "players": 10313
+    },
+    {
+      "source": "TOP100",
+      "app": 1771300,
+      "rank": 100,
+      "players": 10042
+    },
+    {
+      "source": "specials",
+      "app": 1174180,
+      "title": "Red Dead Redemption 2",
+      "discount": 75,
+      "currency": "KRW",
+      "price_minor": 1825000
+    },
+    {
+      "source": "specials",
+      "app": 3240220,
+      "title": "Grand Theft Auto V 인핸스드",
+      "discount": 56,
+      "currency": "KRW",
+      "price_minor": 2420000
+    },
+    {
+      "source": "specials",
+      "app": 1086940,
+      "title": "Baldur's Gate 3",
+      "discount": 30,
+      "currency": "KRW",
+      "price_minor": 4620000
+    },
+    {
+      "source": "specials",
+      "app": 3768760,
+      "title": "007 퍼스트 라이트",
+      "discount": 50,
+      "currency": "KRW",
+      "price_minor": 3950000
+    },
+    {
+      "source": "specials",
+      "app": 3321460,
+      "title": "붉은사막 Enhanced",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 6384000
+    },
+    {
+      "source": "specials",
+      "app": 1222140,
+      "title": "Detroit: Become Human",
+      "discount": 90,
+      "currency": "KRW",
+      "price_minor": 455000
+    },
+    {
+      "source": "specials",
+      "app": 2215430,
+      "title": "Ghost of Tsushima 디렉터스 컷",
+      "discount": 50,
+      "currency": "KRW",
+      "price_minor": 3140000
+    },
+    {
+      "source": "specials",
+      "app": 2001120,
+      "title": "Split Fiction",
+      "discount": 40,
+      "currency": "KRW",
+      "price_minor": 3360000
+    },
+    {
+      "source": "specials",
+      "app": 1145350,
+      "title": "Hades II",
+      "discount": 30,
+      "currency": "KRW",
+      "price_minor": 2240000
+    },
+    {
+      "source": "specials",
+      "app": 2183900,
+      "title": "Warhammer 40,000: Space Marine 2",
+      "discount": 75,
+      "currency": "KRW",
+      "price_minor": 1745000
+    },
+    {
+      "source": "new_releases",
+      "app": 5013700,
+      "title": "无人归家",
+      "discount": 30,
+      "currency": "KRW",
+      "price_minor": 231000
+    },
+    {
+      "source": "new_releases",
+      "app": 4562970,
+      "title": "ChimpType",
+      "discount": 25,
+      "currency": "KRW",
+      "price_minor": 1575000
+    },
+    {
+      "source": "new_releases",
+      "app": 5495680,
+      "title": "Prophunt Slop",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 428000
+    },
+    {
+      "source": "new_releases",
+      "app": 5174190,
+      "title": "Tiny Trains",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 1100000
+    },
+    {
+      "source": "new_releases",
+      "app": 2716120,
+      "title": "Kaetram",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 0
+    },
+    {
+      "source": "new_releases",
+      "app": 5401070,
+      "title": "Kingdom of Pieces",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 0
+    },
+    {
+      "source": "new_releases",
+      "app": 5436360,
+      "title": "BitLoaf",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 448000
+    },
+    {
+      "source": "new_releases",
+      "app": 5054950,
+      "title": "I'm Your Boss, Olivia!",
+      "discount": 15,
+      "currency": "KRW",
+      "price_minor": 761000
+    },
+    {
+      "source": "new_releases",
+      "app": 5454430,
+      "title": "NO SUCH MONSTERS",
+      "discount": 10,
+      "currency": "KRW",
+      "price_minor": 535000
+    },
+    {
+      "source": "new_releases",
+      "app": 5252110,
+      "title": "Rally Dynasty",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 1400000
+    },
+    {
+      "source": "new_releases",
+      "app": 5523630,
+      "title": "Eleven FC Manager",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 1340000
+    },
+    {
+      "source": "new_releases",
+      "app": 5210430,
+      "title": "Break the Piñatas",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 264000
+    },
+    {
+      "source": "new_releases",
+      "app": 5534310,
+      "title": "Find The Needle: Haystack Hunt",
+      "discount": 15,
+      "currency": "KRW",
+      "price_minor": 761000
+    },
+    {
+      "source": "new_releases",
+      "app": 4949800,
+      "title": "Click the Faithless",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 560000
+    },
+    {
+      "source": "new_releases",
+      "app": 3237870,
+      "title": "Cloudy with a Chance of Kittens",
+      "discount": 15,
+      "currency": "KRW",
+      "price_minor": 574000
+    },
+    {
+      "source": "new_releases",
+      "app": 5565800,
+      "title": "Retail Empire",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 2800000
+    },
+    {
+      "source": "new_releases",
+      "app": 5179550,
+      "title": "Trash Inc.",
+      "discount": 10,
+      "currency": "KRW",
+      "price_minor": 702000
+    },
+    {
+      "source": "new_releases",
+      "app": 5424370,
+      "title": "太阳骑士与邪恶试炼",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 250000
+    },
+    {
+      "source": "new_releases",
+      "app": 4488990,
+      "title": "Carmilla : Crimson Moon",
+      "discount": 10,
+      "currency": "KRW",
+      "price_minor": 990000
+    },
+    {
+      "source": "new_releases",
+      "app": 5391260,
+      "title": "Fish It!: Sort the Aquarium Shop",
+      "discount": 15,
+      "currency": "KRW",
+      "price_minor": 557000
+    },
+    {
+      "source": "new_releases",
+      "app": 2387740,
+      "title": "Light of Atlantis",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 1800000
+    },
+    {
+      "source": "new_releases",
+      "app": 4912110,
+      "title": "Mayhem Duck Simulator",
+      "discount": 10,
+      "currency": "KRW",
+      "price_minor": 202000
+    },
+    {
+      "source": "new_releases",
+      "app": 5567470,
+      "title": "Day of the Smudgies",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 0
+    },
+    {
+      "source": "new_releases",
+      "app": 4078600,
+      "title": "PiPu Party",
+      "discount": 15,
+      "currency": "KRW",
+      "price_minor": 761000
+    },
+    {
+      "source": "new_releases",
+      "app": 5202110,
+      "title": "Kabakura",
+      "discount": 0,
+      "currency": "KRW",
+      "price_minor": 1100000
+    },
+    {
+      "source": "new_releases",
+      "app": 4737240,
+      "title": "Stevedore",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 180000
+    },
+    {
+      "source": "new_releases",
+      "app": 5323210,
+      "title": "Dead Last",
+      "discount": 38,
+      "currency": "KRW",
+      "price_minor": 555000
+    },
+    {
+      "source": "new_releases",
+      "app": 5219370,
+      "title": "Wreck the Deck",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 356000
+    },
+    {
+      "source": "new_releases",
+      "app": 5472080,
+      "title": "SHRED A BILLION",
+      "discount": 20,
+      "currency": "KRW",
+      "price_minor": 624000
+    },
+    {
+      "source": "new_releases",
+      "app": 4748830,
+      "title": "D.A.M.N!",
+      "discount": 15,
+      "currency": "KRW",
+      "price_minor": 1445000
+    },
+    {
+      "source": "news",
+      "app": 620,
+      "title": "Valve спустя 15 лет бесплатно добавила Portal 2 в Steam игроку с кодом от версии для PS3",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1847920302244609",
+      "date": 1793531566
+    },
+    {
+      "source": "news",
+      "app": 620,
+      "title": "Режиссёр \"Закулисья\" заинтриговал фанатов тремя секретными проектами - среди них может быть фильм по Portal",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1847920302230563",
+      "date": 1793185263
+    },
+    {
+      "source": "news",
+      "app": 620,
+      "title": "Portal 2 - Update",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1844751498235199",
+      "date": 1790707799
+    },
+    {
+      "source": "news",
+      "app": 620,
+      "title": "A massive cache of Valve data has reportedly leaked online, appearing to include Portal 2's elusive beta build and a potential weapon from Half-Life 2: Episode 3",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PC Gamer/1842212951307437",
+      "date": 1788090071
+    },
+    {
+      "source": "news",
+      "app": 1172470,
+      "title": "Apex Legends Anti-Cheat: Javelin Two-Month Post Mortem",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110447315",
+      "date": 1795543319
+    },
+    {
+      "source": "news",
+      "app": 1172470,
+      "title": "[AMA] Let’s talk about Weapons and Legends Balance",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110447151",
+      "date": 1795541280
+    },
+    {
+      "source": "news",
+      "app": 1172470,
+      "title": "An Update from the Anti-Cheat Team - 11/19/2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110430249",
+      "date": 1795131907
+    },
+    {
+      "source": "news",
+      "app": 1172470,
+      "title": "Apex Legends: Latest Update 11/16/2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110426441",
+      "date": 1795046233
+    },
+    {
+      "source": "news",
+      "app": 730,
+      "title": "Counter-Strike 2 Update",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110444052",
+      "date": 1795474927
+    },
+    {
+      "source": "news",
+      "app": 730,
+      "title": "Counter-Strike 2 Update",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110426557",
+      "date": 1795049879
+    },
+    {
+      "source": "news",
+      "app": 730,
+      "title": "Valve опубликовала тизер зимней версии карты Cobblestone для Counter-Strike 2",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110423066",
+      "date": 1794986269
+    },
+    {
+      "source": "news",
+      "app": 730,
+      "title": "Counter-Strike 2 Update",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110421976",
+      "date": 1794958807
+    },
+    {
+      "source": "news",
+      "app": 646570,
+      "title": "The Neowsletter - October 2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302236890",
+      "date": 1793323504
+    },
+    {
+      "source": "news",
+      "app": 646570,
+      "title": "The Neowsletter - September 2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1844751498226174",
+      "date": 1790379364
+    },
+    {
+      "source": "news",
+      "app": 646570,
+      "title": "The Neowsletter - August 2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1840944183781033",
+      "date": 1786751553
+    },
+    {
+      "source": "news",
+      "app": 646570,
+      "title": "The Neowsletter - July 2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1838407329260601",
+      "date": 1784318096
+    },
+    {
+      "source": "news",
+      "app": 105600,
+      "title": "Terraria получила первую фазу кроссплея - играть можно между всеми платформами по локальной сети",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110447697",
+      "date": 1795550684
+    },
+    {
+      "source": "news",
+      "app": 105600,
+      "title": "Terraria 1.4.6: Crossplay Phase One Launches Today!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110446549",
+      "date": 1795533284
+    },
+    {
+      "source": "news",
+      "app": 105600,
+      "title": "Terraria crossplay is now \"very close\" as Re-Logic prepares final submissions",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1847920302238740",
+      "date": 1793362856
+    },
+    {
+      "source": "news",
+      "app": 105600,
+      "title": "Terraria State of the Game - October 2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302235929",
+      "date": 1793297441
+    },
+    {
+      "source": "news",
+      "app": 570,
+      "title": "7.42a Gameplay Patch",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1850460852979142",
+      "date": 1795563544
+    },
+    {
+      "source": "news",
+      "app": 570,
+      "title": "New Dota 2 patch tries to help games end faster, adds an item that summons super creeps in every lane at once",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PC Gamer/1849827110439479",
+      "date": 1795378153
+    },
+    {
+      "source": "news",
+      "app": 570,
+      "title": "Dota 2 patch 7.42 hauls Valve's MOBA out of the late-game sludge",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PCGamesN/1849827110428213",
+      "date": 1795090090
+    },
+    {
+      "source": "news",
+      "app": 570,
+      "title": "В Dota 2 вышел патч 7.42 - глобальные изменения механик, экономики и ландшафта",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110426096",
+      "date": 1795036721
+    },
+    {
+      "source": "news",
+      "app": 736260,
+      "title": "Baba Is You boardgame Kickstarter now live!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1843481262704581",
+      "date": 1789478552
+    },
+    {
+      "source": "news",
+      "app": 736260,
+      "title": "Baba Is You: The Boardgame coming to Kickstarter in Q3 2026!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1840310314352825",
+      "date": 1786407648
+    },
+    {
+      "source": "news",
+      "app": 736260,
+      "title": "Baba-themed deck of cards from Fangamer!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1825093633183525",
+      "date": 1771450870
+    },
+    {
+      "source": "news",
+      "app": 736260,
+      "title": "If you love hundreds of games for $10 and hate ICE, then boy does Itch.io have just the bundle for you",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PC Gamer/1823825466509130",
+      "date": 1770744607
+    },
+    {
+      "source": "news",
+      "app": 1455840,
+      "title": "Monthly Challenge November 2026",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302248187",
+      "date": 1793626754
+    },
+    {
+      "source": "news",
+      "app": 1455840,
+      "title": "LIVE NOW: Indie Treasures Sale!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302245636",
+      "date": 1793556567
+    },
+    {
+      "source": "news",
+      "app": 1455840,
+      "title": "Two New Dorfromantik Boardgames Are Here! 🌴🏄‍♀️",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302235364",
+      "date": 1793289688
+    },
+    {
+      "source": "news",
+      "app": 1455840,
+      "title": "Autumn Showcase: Winners!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1846018067943527",
+      "date": 1791885220
+    },
+    {
+      "source": "news",
+      "app": 1245620,
+      "title": "Слух: Хронометраж грядущей экранизации Elden Ring от студии A24 составит три часа",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1847920302238318",
+      "date": 1793362377
+    },
+    {
+      "source": "news",
+      "app": 1245620,
+      "title": "Alexander, Warrior Jar Artisan Keycap has arrived!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1847920302237841",
+      "date": 1793353140
+    },
+    {
+      "source": "news",
+      "app": 1245620,
+      "title": "Спустя 4 года после релиза фанаты Elden Ring неожиданно обнаружили вырезанные диалоги и неизвестных персонажей",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1847920302233704",
+      "date": 1793256072
+    },
+    {
+      "source": "news",
+      "app": 1245620,
+      "title": "СМИ: Amazon инвестирует десятки миллионов долларов в международную дистрибуцию фильма Elden Ring",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1847920302230790",
+      "date": 1793189779
+    },
+    {
+      "source": "news",
+      "app": 1145360,
+      "title": "New Hades Merchandise!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1849827110444301",
+      "date": 1795480920
+    },
+    {
+      "source": "news",
+      "app": 1145360,
+      "title": "Watch the Hades Orchestral Concert, Live from London!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1835236783574995",
+      "date": 1781628906
+    },
+    {
+      "source": "news",
+      "app": 1145360,
+      "title": "As well as adding all of Hades 1 into Hades 2, the Zagreus' Journey mod now brings new boons, story beats, and more",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/rps/1832065502812395",
+      "date": 1778160600
+    },
+    {
+      "source": "news",
+      "app": 1145360,
+      "title": "Hades II v1.0 Is Now Available!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1811772772248756",
+      "date": 1758816693
+    },
+    {
+      "source": "news",
+      "app": 1091500,
+      "title": "Идрис Эльба прокомментировал своё возможное участие в экранизации Cyberpunk 2077",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110434706",
+      "date": 1795239128
+    },
+    {
+      "source": "news",
+      "app": 1091500,
+      "title": "CD Projekt RED изменила порядок выпуска консольных модов для Cyberpunk 2077 из-за наплыва заявок",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110433495",
+      "date": 1795202144
+    },
+    {
+      "source": "news",
+      "app": 1091500,
+      "title": "В Cyberpunk 2077 появились новые сюжетные задания с Люси из Edgerunners и восстановленный заказ Вакако Окады \"Hothead\"",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849827110431656",
+      "date": 1795170694
+    },
+    {
+      "source": "news",
+      "app": 1091500,
+      "title": "Нейросеть стала финальным боссом игры - авторы карточной Cyberpunk превратили бот с винрейтом 97% в главное испытание",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/PlayGround.ru - официальная группа/1849458702692614",
+      "date": 1794900084
+    },
+    {
+      "source": "news",
+      "app": 1135690,
+      "title": "\"We made a very difficult decision\": Australian indie showcase Freeplay reject antisemitism claims after delisting a Jewish sponsor who was allegedly accused of being a \"zionist\"",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/rps/1847286114032353",
+      "date": 1792668606
+    },
+    {
+      "source": "news",
+      "app": 1135690,
+      "title": "Paralives x Unpacking collab",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1834602721194182",
+      "date": 1780764484
+    },
+    {
+      "source": "news",
+      "app": 1135690,
+      "title": "Unpacking is 60% off—our lowest discount yet!",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1816307528974663",
+      "date": 1763495623
+    },
+    {
+      "source": "news",
+      "app": 1135690,
+      "title": "Fixes and updates",
+      "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1811772772556279",
+      "date": 1759620410
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,8 @@
+Source: RecomEngine_News_Paged.zip
+Backend (mock DB): 183 passed
+Frontend: 12 passed
+Health /healthz, frontend /, Swagger /docs: HTTP 200
+Daily refresh manifest: 1343 eligible / 1343 checked / 0 errors / exit 0
+DB read/write: disabled during verification
+Changes: hidden Swagger routes excluded from documentation-coverage tests; .dockerignore added.
+Remote GitHub transfer, Docker build, Render deployment and live Supabase connection: not verified.

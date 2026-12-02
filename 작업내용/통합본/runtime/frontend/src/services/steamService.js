@@ -1,0 +1,10 @@
+import snapshot from '../data/generated/marketSnapshot.json';
+import reviews from '../data/generated/steamReviews.json';
+import {request} from './transport';
+import team from '../data/generated/teamBrowse.json';
+export const marketSnapshot={...snapshot,reviews:{...snapshot.reviews,...team.reviews}};
+export const reviewSnapshot=reviews;
+export const getStatus=options=>request('/api/status',{timeout:2500,...options});
+export const getMarket=(section,game,signal)=>section==='rankings'?request('/api/rankings/steam?enriched=true',{timeout:120000,signal}).then(r=>({...r,data:r.data.map(g=>({...g,name:g.name||('Steam 앱 '+g.app),url:'https://store.steampowered.com/app/'+g.app+'/'}))})):request('/api/market?'+new URLSearchParams({section,...(game?{game}:{})}),{timeout:22000,signal});
+export const getReviews=(game,filters={},cursor='*',signal)=>request('/api/steam/reviews?'+new URLSearchParams({game,...filters,cursor}),{timeout:22000,signal});
+export const getDetails=(game,signal)=>request('/api/steam/details?'+new URLSearchParams({game}),{timeout:22000,signal});

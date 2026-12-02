@@ -1,0 +1,6 @@
+설문 수정 통합본 로컬 검증
+백엔드 183개 통과, 프론트엔드 12개 통과, Vite 빌드 성공.
+Chromium 브라우저 자동 검증:
+gamer: 7 + 30, exclusive answers, prefill, API save, reload OK
+nongamer: 7 + 30, exclusive answers, prefill, API save, reload OK
+운영 DB에는 접근하지 않았습니다.
