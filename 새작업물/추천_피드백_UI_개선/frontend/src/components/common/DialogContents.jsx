@@ -1,4 +1,5 @@
 import React from 'react';
+import '../../styles/feedback.css';
 import { ActionButton, GameImage, Field, FieldArea, Form, Select, Anchor } from '../../components/common/Elements.jsx';
 export function restartDialog(ctx) {
   return ctx.openDialog('설문을 처음부터 다시 시작할까요?', <div className={"dialog-body reset-summary"}><p>{"첫 7문항부터 새로운 추천을 받을 수 있어요."}</p><div className={"reset-scope"}><strong>{"초기화되는 내용"}</strong><p>{"7·28·30문항의 완료한 답변과 진행 중인 답변, 추천 조건"}</p></div><div className={"reset-retained"}><>{ctx.icon('BookmarkCheck')}{"프로필·찜한 게임·작성한 평가는 유지됩니다."}</></div></div>, <>{ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('설문 초기화하고 시작', 'confirm-restart', 'btn danger')}</>);
@@ -38,31 +39,46 @@ export function retake(ctx, kind) {
   return ctx.openDialog('다시 답하기', <div className={"dialog-body"}><p><>{"새 설문이 끝나면 분석 결과를 다시 계산합니다. 진행 중에는 기존 완료 결과가 유지됩니다."}{ctx.draft(kind) ? ' 저장된 미완료 답변은 새로 시작합니다.' : ''}</></p></div>, <>{ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('새 설문 시작', 'confirm-retake', 'btn primary', `data-kind="${kind}"`)}</>);
 }
 export function feedbackDialog(ctx, id) {
-  const g = ctx.game(id);
-  if (!g) return;
-  const f = ctx.state.feedback?.[id] || {};
+  const game = ctx.game(id);
+  if (!game) return null;
+
+  const saved = ctx.state.feedback?.[id] || {};
+  const draft = ctx.dialogDraft || {};
+  const legacy = { uninterested: 'not_fit', disliked: 'dislike', liked: 'like' };
+  const savedChoice = saved.choice || legacy[saved.sentiment] ||
+    (saved.sentiment === 'perfect_fit' ? 'great_fit' : null) ||
+    (saved.excludeReason === 'uninterested' || saved.hidden || saved.legacyUninterested ? 'exclude' : null);
+  const selected = Object.prototype.hasOwnProperty.call(draft, 'choice') ? draft.choice : savedChoice;
+
   const options = [
-    ['exclude:uninterested', '관심 없는 게임이에요', '앞으로 이 게임을 추천하지 않을게요.'],
-    ['not_fit', '내 취향에 맞지 않아요', '유사한 게임의 추천 비중을 낮춰요.'],
-    ['disliked', '재미없어요', '이 게임이 가진 특징의 추천 가중치를 낮춰요.'],
-    ['liked', '재미있어요!', '이 게임이 가진 특징의 추천 가중치를 높여요.'],
-    ['perfect_fit', '내 취향에 딱 맞아요!', '유사한 게임의 추천 비중을 높여요.'],
+    ['not_fit', '내 취향에 맞지 않아요', '이 게임과 비슷한 게임이 추천 목록에 덜 나타나도록 해요.', '비슷한 게임 추천 낮추기'],
+    ['dislike', '재미없어요', '이 게임의 특징에 대한 선호도를 낮추는 의견이에요.', '게임 특징 선호도 낮추기'],
+    ['like', '재미있어요!', '이 게임의 특징에 대한 선호도를 높이는 의견이에요.', '게임 특징 선호도 높이기'],
+    ['great_fit', '내 취향에 딱 맞아요!', '이 게임과 비슷한 게임을 더 자주 추천하도록 알려줘요.', '비슷한 게임 추천 높이기'],
+    ['exclude', '관심 없는 게임이에요', '다른 게임에는 영향을 주지 않고, 이 게임만 추천에서 제외해요.', '이 게임만 추천 제외']
   ];
 
-  return ctx.openDialog('이 게임은 어떠셨나요?', <div className={"dialog-body"}>
-    <h3>{ctx.esc(g.title)}</h3>
-    <p className={"note"}>{"의견을 선택하면 맞춤형 게임 추천에 반영돼요."}</p>
-    <div className={"feedback-options"}>
-      {React.Children.toArray(options.map(([value, label, sub]) => {
-        const selected = value === 'exclude:uninterested'
-          ? (f.excludeReason === 'uninterested' || f.legacyUninterested === true)
-          : f.sentiment === value;
-        return ctx.btn(<><strong>{label}</strong><span>{sub}</span></>,
-          'feedback-choice', 'feedback-option',
-          `data-id="${id}" data-value="${value}" aria-pressed="${selected}"`);
-      }))}
-    </div>
-  </div>, <>{ctx.btn('전체 피드백 취소', 'feedback-clear', 'btn ghost', `data-id="${id}"`)}{ctx.btn('완료', 'close', 'btn primary')}</>);
+  const choices = React.Children.toArray(options.map(([value, label, description, effect]) =>
+    ctx.btn(
+      <><span className="feedback-option-copy"><strong>{label}</strong><span>{description}</span></span><span className="feedback-option-effect">{effect}</span></>,
+      'feedback-draft-choice',
+      'feedback-option',
+      `data-id="${id}" data-value="${value}" aria-pressed="${selected === value}"`
+    )
+  ));
+
+  return ctx.openDialog('추천도 변경하기',
+    <div className="dialog-body feedback-dialog">
+      <div className="feedback-game-name">
+        <span className="feedback-eyebrow">GAME FEEDBACK</span>
+        <h3>{ctx.esc(game.title)}</h3>
+        <p>어떤 점을 반영하면 좋을지 알려주세요.</p>
+      </div>
+      <div className="feedback-options" role="group" aria-label="게임 추천 피드백">{choices}</div>
+      <p className="feedback-note">같은 게임에서 선택을 바꾸면 이전 피드백을 새 선택으로 교체해 저장합니다.</p>
+    </div>,
+    <>{ctx.btn('선택 취소', 'close', 'btn ghost')}{ctx.btn('저장', 'feedback-save', 'btn primary', `data-id="${id}"`)}</>
+  );
 }
 export function accountDialog(ctx, signup = false) {
   return ctx.openDialog(signup ? '회원가입' : '로그인', <Form id={"account-form"} className={"dialog-body"} data-signup={signup}>{signup ? <label className={"field"}><span>{"닉네임"}</span><Field name={"name"} required={true} maxLength={"24"} autoComplete={"nickname"} /></label> : ''}<label className={"field"}><span>{"이메일"}</span><Field name={"email"} type={"email"} required={true} maxLength={"254"} autoComplete={"username"} /></label><label className={"field"}><span>{"비밀번호"}</span><Field name={"password"} type={"password"} required={true} minLength={"8"} maxLength={"128"} autoComplete={signup ? 'new-password' : 'current-password'} /></label><p className={"note"}><>{ctx.apiReady ? '연결된 계정 서버를 통해 로그인합니다.' : '현재 계정 서버가 연결되지 않았습니다. 게스트로 이용할 수 있으며 답변은 이 브라우저에 저장됩니다.'}{signup ? ' 현재 게스트의 답변과 찜한 게임을 새 계정에 저장합니다.' : ''}</></p><p id={"account-error"} role={"alert"}>{ctx.auth.error}</p></Form>, <>{ctx.btn(signup ? '이미 계정이 있어요' : '회원가입', 'account-' + (signup ? 'login' : 'signup'), 'btn ghost')}{ctx.btn(signup ? '가입하고 시작' : '로그인', 'account-submit', 'btn primary', ctx.auth.busy ? 'disabled aria-busy="true"' : '')}</>);

@@ -21,3 +21,43 @@
 .feedback-note{font-size:12px;line-height:1.6;padding:11px 13px;border-radius:11px;background:var(--surface2);color:var(--muted)}
 @media(max-width:560px){.feedback-dialog{padding-top:16px}.feedback-option{align-items:flex-start;flex-direction:column;gap:9px;padding:14px}.feedback-option-effect{white-space:normal}.feedback-reason-options{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.feedback-option{transition:none}}
+
+/* 기존 prototype.css 피드백 버튼 규칙과의 충돌 방지 */
+.feedback-dialog .feedback-option {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+.feedback-dialog .feedback-option-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.feedback-dialog .feedback-option-copy span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.feedback-dialog .feedback-option-effect {
+  color: var(--muted);
+  font-size: 11px;
+}
+@media(max-width:560px) {
+  .feedback-dialog .feedback-option {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* 게임 상세: 찜하기·플레이 기록 선택 상태 */
+.game-summary-actions .btn[aria-pressed=true] {
+  background: var(--soft);
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 750;
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.game-summary-actions .btn[aria-pressed=true] .i {
+  color: var(--brand);
+}
