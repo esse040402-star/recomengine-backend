@@ -1,0 +1,51 @@
+/* Email confirmation only: keep the existing brand font and light/dark tokens. */
+.email-confirmation-success {
+  width: min(100%, 620px);
+  margin-inline: auto;
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  text-align: center;
+  padding: 20px 0;
+  font-family: inherit;
+  color: var(--text);
+}
+.email-confirmation-mark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #e5f6ed;
+  color: #16764b;
+}
+.email-confirmation-mark svg { width: 38px; height: 38px; }
+.email-confirmation-success h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+.email-confirmation-success .email-confirmation-message {
+  margin-top: 16px;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.7;
+  color: var(--text);
+}
+.email-confirmation-success .email-confirmation-hint {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.email-confirmation-success .btn { margin-top: 4px; min-width: 176px; }
+:root[data-mode=dark] .email-confirmation-mark { background: #193d31; color: #8ce5b7; }
+@media (max-width: 480px) {
+  .email-confirmation-success { gap: 18px; }
+  .email-confirmation-mark { width: 64px; height: 64px; }
+  .email-confirmation-success .email-confirmation-message { font-size: 16px; }
+  .email-confirmation-success .email-confirmation-hint { font-size: 14px; }
+  .email-confirmation-success .btn { width: 100%; }
+}

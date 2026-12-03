@@ -57,21 +57,12 @@ export function profileActions(c) {
                 }
 
                 if (result?.ok || result === true) {
-                    if (isSignup) {
-                        // 회원가입 완료 후에는 게스트와 동일한 이용 경험 선택 화면으로 이동
-                        c.setUI({ forceOnboarding: true });
-                        c.goto('track-select');
-                        c.toast(result.guestSessionClaimFailed
-                            ? '회원가입은 완료됐지만 이전 비회원 진단 연결에 실패했어요. 다시 로그인해 연결을 재시도할 수 있어요.'
-                            : '회원가입이 완료되었습니다. 게임 이용 경험을 선택해 주세요.');
-                    } else {
-                        // 로그인은 기존처럼 메인 화면으로 이동
-                        c.setUI({ forceOnboarding: false });
-                        c.goto('home');
-                        c.toast(result.guestSessionClaimFailed
-                            ? '로그인되었습니다. 다만 이전 비회원 진단 연결에 실패했어요. 잠시 후 다시 시도해 주세요.'
-                            : '로그인되었습니다.');
-                    }
+                    const next = result.quickCompleted ? 'home' : result.quickDraft ? 'survey/quick' : 'track-select';
+                    c.setUI({ forceOnboarding: false });
+                    c.goto(next);
+                    c.toast(result.guestSessionClaimFailed
+                        ? '로그인은 완료됐지만 이전 비회원 진단 연결에 실패했어요. 다시 로그인해 연결을 재시도할 수 있어요.'
+                        : result.quickCompleted ? '로그인되었습니다.' : '로그인되었습니다. 먼저 빠른 취향 찾기를 진행해 주세요.');
                 }
             } catch (e) {
                 c.toast(e.message);

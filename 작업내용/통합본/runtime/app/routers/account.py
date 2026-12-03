@@ -14,7 +14,7 @@ from app import docs, session_cookie
 from app.auth import session_secret, session_user
 from app.config import get_settings
 from app.db import get_supabase, run
-from app.services import accounts, throttle
+from app.services import accounts, signup_pkce, throttle
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/account", tags=[docs.ACCOUNT])
@@ -54,6 +54,11 @@ class LoginIn(BaseModel):
     @classmethod
     def lower_email(cls, v: str) -> str:
         return v.lower()
+
+
+class ConfirmIn(BaseModel):
+    code: str = Field(min_length=1, max_length=512, description="이메일 인증 후 발급된 일회용 코드")
+    guest_session_ids: list[UUID] = Field(default_factory=list, max_length=20, description="연결할 비회원 진단 세션 ID")
 
 
 class StateIn(BaseModel):
@@ -140,15 +145,18 @@ async def signup(body: SignupIn, request: Request, response: Response):
     throttle.fail(key)
 
     try:
-        user, email_confirmation_required = await accounts.create_account(
-            body.name,
-            body.email,
-            body.password
-        )
+        verifier = signup_pkce.new_verifier()
+        if get_settings().use_mock_db:
+            user, email_confirmation_required = await accounts.create_account(body.name, body.email, body.password)
+        else:
+            user, email_confirmation_required = await signup_pkce.signup(body.name, body.email, body.password, verifier)
     except accounts.AccountError as exc:
         raise _fail(exc)
 
     if email_confirmation_required:
+        response.set_cookie(signup_pkce.COOKIE, signup_pkce.seal(user, verifier),
+                            max_age=signup_pkce.TTL, httponly=True, samesite="lax",
+                            secure=get_settings().cookie_secure, path=signup_pkce.COOKIE_PATH)
         return {
             "user": None,
             "email_confirmation_required": True,
@@ -173,6 +181,35 @@ async def signup(body: SignupIn, request: Request, response: Response):
     return out
 
 
+@router.post("/confirm", include_in_schema=False)
+async def confirm_signup(body: ConfirmIn, request: Request, response: Response):
+    pending = signup_pkce.unseal(request.cookies.get(signup_pkce.COOKIE))
+    if not pending:
+        raise HTTPException(400, "가입을 시작한 브라우저에서 인증 링크를 열거나 직접 로그인해 주세요.")
+    active = session_user(request)
+    if active and active["uid"] != pending["uid"]:
+        raise HTTPException(409, "다른 계정에 로그인되어 있어요. 로그아웃 후 직접 로그인해 주세요.")
+    key = f"confirm|{_client_ip(request)}"
+    try:
+        throttle.check(key, limit=10, window=600)
+    except throttle.TooManyAttempts:
+        raise HTTPException(429, "인증 요청이 너무 많아요.")
+    throttle.fail(key)
+    try:
+        user = await signup_pkce.exchange(body.code, pending)
+    except accounts.AccountError as exc:
+        raise _fail(exc)
+    claimed_count, claim_failed = await _claim_guest_sessions(user["id"], body.guest_session_ids)
+    _start_session(response, user)
+    response.delete_cookie(signup_pkce.COOKIE, path=signup_pkce.COOKIE_PATH)
+    response.headers["Cache-Control"] = "no-store"
+    out = {"user": _public(user), "guest_sessions_claimed": claimed_count, "guest_session_claim_failed": claim_failed}
+    state = await _load_state(user["id"])
+    if state is not None:
+        out["state"] = state
+    return out
+
+
 @router.post("/login", **docs.doc("account_login"))
 async def login(body: LoginIn, request: Request, response: Response):
     key = f"{_client_ip(request)}|{body.email}"
@@ -187,6 +224,7 @@ async def login(body: LoginIn, request: Request, response: Response):
             throttle.fail(key)
         raise _fail(exc)
     throttle.clear(key)
+    response.delete_cookie(signup_pkce.COOKIE, path=signup_pkce.COOKIE_PATH)
     claimed_count, claim_failed = await _claim_guest_sessions(user["id"], body.guest_session_ids)
     _start_session(response, user)
     out: dict = {
@@ -203,6 +241,7 @@ async def login(body: LoginIn, request: Request, response: Response):
 @router.post("/logout", **docs.doc("account_logout"))
 async def logout(response: Response):
     response.delete_cookie(session_cookie.COOKIE_NAME, path="/")
+    response.delete_cookie(signup_pkce.COOKIE, path=signup_pkce.COOKIE_PATH)
     return {"ok": True}
 
 

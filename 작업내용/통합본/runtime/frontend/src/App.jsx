@@ -4,6 +4,7 @@ import { ViewContext } from './state/ViewContext';
 import usePageController from './hooks/usePageController';
 import AppLayout from './components/layout/AppLayout';
 import { resolveRoute } from './utils/routes';
+import './styles/emailConfirmation.css';
 
 import RankDetail from './pages/RankDetail.jsx';
 function Page({ c }) {
@@ -28,57 +29,13 @@ function Page({ c }) {
   return c[pages[c.route]]();
 }
 
-function EmailVerifiedScreen() {
-  return (
-    <section style={{
-      minHeight: '80vh',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      textAlign: 'center',
-      padding: '24px'
-    }}>
-      <p>
-        인증이 완료되었습니다. 기존 페이지로 돌아가 회원가입을 완료해주세요.
-      </p>
-    </section>
-  );
-}
-
 export default function App() {
   const c = usePageController();
-  const [emailVerified, setEmailVerified] = useState(() => {
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    const query = new URLSearchParams(window.location.search);
-
-    const type = hash.get('type') || query.get('type');
-    const errorCode = hash.get('error_code') || query.get('error_code');
-
-    const token =
-      hash.get('access_token') ||
-      query.get('access_token') ||
-      query.get('token_hash') ||
-      query.get('code');
-
-    // Supabase PKCE 이메일 인증은 ?code=... 형태로 돌아올 수 있다.
-    // 이 경우 type=signup이 없어도 인증 완료 안내 화면을 표시한다.
-    return (
-      (type === 'signup' && !!token) ||
-      !!query.get('code') ||
-      errorCode === 'otp_expired'
-    );
-  });
-
-  useEffect(() => {
-    if (!emailVerified) return;
-
-    window.history.replaceState(
-      null,
-      '',
-      window.location.pathname
-    );
-  }, [emailVerified]);
-
+  const [dismissed, setDismissed] = useState(false);
+  const confirmationError = !dismissed && !c.accountUser && c.auth.status === 'email-confirmation-error';
+  const confirmationComplete = !dismissed && Boolean(c.accountUser && c.auth.confirmationComplete);
+  const confirmationPending = !dismissed && Boolean(c.auth.confirmationPending);
+  const confirmationScreen = confirmationError || confirmationComplete || confirmationPending;
   const target = resolveRoute(c.route, {
     state: c.state,
     user: c.accountUser,
@@ -86,30 +43,29 @@ export default function App() {
     gameExists: c.game,
     firstGame: c.list()[0]?.id
   });
-
   useEffect(() => {
-    if (!emailVerified && c.auth.ready && target !== c.route) {
-      c.goto(target);
-    }
-  }, [target, c.route, c.auth.ready, emailVerified]);
-
+    if (!confirmationScreen && c.auth.ready && target !== c.route) c.goto(target);
+    else if (c.accountUser && c.dialog?.name === 'accountDialog') c.closeDialog();
+  }, [target, c.route, c.auth.ready, c.accountUser, confirmationScreen, c.dialog?.name]);
   return (
     <ViewContext.Provider value={c}>
-      <AppLayout emailVerified={emailVerified}>
-        {!c.auth.ready ? (
-          <div className="empty" role="status">
-            계정을 확인하고 있어요.
-          </div>
-        ) : emailVerified ? (
-          <EmailVerifiedScreen
-            onReturn={() => {
-              setEmailVerified(false);
-              c.showDialog('accountDialog', { signup: true });
-            }}
-          />
-        ) : target === c.route ? (
-          <Page c={c} />
-        ) : null}
+      <AppLayout emailVerified={confirmationScreen}>
+        {!c.auth.ready || confirmationPending ? <div className="empty" role="status">계정과 이메일 인증을 확인하고 있어요.</div>
+          : confirmationComplete ? (
+            <section className="email-confirmation-success" aria-labelledby="email-confirmation-title">
+              <div className="email-confirmation-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none"><path d="M8 16.5l5.2 5.2L24 10.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </div>
+              <div role="status">
+                <h1 id="email-confirmation-title">회원가입이 완료되었습니다!</h1>
+                <p className="email-confirmation-message">이메일 인증이 완료되어 정상적으로 로그인되었습니다.</p>
+                <p className="email-confirmation-hint">기존 가입 화면으로 돌아가 주세요.<br />기존 탭에서 계속 이용하실 경우, 이 창은 닫으셔도 됩니다.</p>
+              </div>
+              <button className="btn primary" onClick={() => {setDismissed(true);c.goto(target);}}>이 탭에서 계속하기</button>
+            </section>
+          )
+          : confirmationError ? <section role="alert"><p>{c.auth.error}</p><button className="btn primary" onClick={() => {setDismissed(true);c.goto('welcome');c.showDialog('accountDialog',{signup:false});}}>로그인하기</button></section>
+          : target === c.route ? <Page c={c} /> : null}
       </AppLayout>
     </ViewContext.Provider>
   );

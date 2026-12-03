@@ -7,7 +7,7 @@ import Modal from '../common/Modal';
 export default function AppLayout({ children, emailVerified = false }) {
   const c = useView(),
     main = useRef(null),
-    onboarding = c.forceOnboarding || (!c.state.quick?.completed && !c.accountUser);
+    onboarding = c.forceOnboarding || !c.state.quick?.completed;
 
   useEffect(() => {
     document.documentElement.dataset.mode = c.state.mode;

@@ -39,7 +39,7 @@ test('실패한 저장은 보관하고 명시적 재시도',async()=>{
 test('온보딩 보호·잘못된 경로·리뷰 별칭',()=>{
  const guest={state:{drafts:{}},user:null,gameExists:id=>id==='elden',firstGame:'elden'};
  assert.equal(resolveRoute('profile',guest),'welcome');assert.equal(resolveRoute('survey/quick',guest),'welcome');
- const member={...guest,user:{id:'1'}};
+ const member={...guest,user:{id:'1'},state:{quick:{completed:true},drafts:{}}};
  assert.equal(resolveRoute('welcome',member),'home');assert.equal(resolveRoute('welcome',{...member,forceOnboarding:true}),'welcome');
  assert.equal(resolveRoute('reviews',member),'game/elden/reviews');assert.equal(resolveRoute('game/missing',member),'home');assert.equal(resolveRoute('unknown',member),'home');
 });

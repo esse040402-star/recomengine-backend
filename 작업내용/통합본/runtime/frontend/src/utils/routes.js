@@ -17,8 +17,14 @@ export function resolveRoute(
   route,
   { state, user, forceOnboarding = false, gameExists, firstGame }
 ) {
-  // 비회원도 빠른 진단을 완료하면 전체 기능 이용 가능
-  const canEnter = Boolean(state.quick?.completed || user);
+  // 로그인 자체는 빠른 진단 완료를 대신하지 않는다.
+  const canEnter = Boolean(state.quick?.completed);
+  if (user && !canEnter) {
+    const resume = Boolean(state.track && state.drafts?.quick);
+    if (route === 'track-select') return route;
+    if (route === 'survey/quick' && resume) return route;
+    return resume ? 'survey/quick' : 'track-select';
+  }
 
   if (!canEnter && !['welcome', 'track-select', 'survey/quick'].includes(route)) {
     return 'welcome';

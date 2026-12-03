@@ -5,3 +5,5 @@ export const signup = ({name, email, password, guest_session_ids = []}) => reque
 export const session = options => request('/api/account/session', options);
 export const logout = () => request('/api/account/logout', {method:'POST'});
 export const saveAccountState = state => request('/api/account/state', {method:'PUT',body:{state}});
+
+export const confirmSignup = ({code, guest_session_ids = []}) => request('/api/account/confirm', {method:'POST',body:{code,guest_session_ids},timeout:20000});
