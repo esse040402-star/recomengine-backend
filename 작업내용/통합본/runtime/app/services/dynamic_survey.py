@@ -124,20 +124,60 @@ def validate_batch(payload, vocab, previous, quick, expected_count=BATCH_SIZE):
     return out
 
 
+def attribute_codes(vocab):
+    return {f'A{i:03}':(field,value) for i,(field,value) in enumerate((f,v) for f,values in vocab.items() for v in values)}
+
+
+def question_schema(vocab, count):
+    def obj(properties):
+        return {'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
+    def array(items, minimum, maximum):
+        return {'type':'array','items':items,'minItems':minimum,'maxItems':maximum}
+    weight=obj({'attribute':{'type':'string','enum':list(attribute_codes(vocab))},'score':{'type':'integer','enum':[-3,-2,-1,1,2,3]}})
+    option=obj({'label':{'type':'string'},'weights':array(weight,0,2)})
+    question=obj({'title':{'type':'string'},'topic':{'type':'string'},'max':{'type':'integer','enum':[1,2]},'options':array(option,3,4)})
+    return obj({'questions':array(question,count,count)})
+
+
+def decode_question(item,vocab):
+    if not isinstance(item,dict):
+        return item
+    codes=attribute_codes(vocab)
+    options=item.get('options')
+    if not isinstance(options,list):
+        return item
+    decoded=[]
+    for option in options:
+        if not isinstance(option,dict) or not isinstance(option.get('weights'),list):
+            decoded.append(option)
+            continue
+        weights=[]
+        for w in option['weights']:
+            if isinstance(w,dict) and 'attribute' in w:
+                pair=codes.get(w['attribute']) if isinstance(w['attribute'],str) else None
+                if pair is None:
+                    raise ValueError('허용되지 않는 비교 항목 또는 점수')
+                weights.append({'field':pair[0],'value':pair[1],'score':w.get('score')})
+            else:
+                weights.append(w)
+        decoded.append({**option,'weights':weights})
+    return {**item,'options':decoded}
+
+
 def prompt(track, quick, vocab, previous, request, batch, total, count, correction=''):
     return json.dumps({'track':track, 'first_seven':quick['evidence'], 'initial_profile':quick['axes'],
-        'user_request':request, 'allowed_values':vocab,
+        'user_request':request, 'attribute_codes':{k:f'{f}: {v}' for k,(f,v) in attribute_codes(vocab).items()},
         'previous_topics':[q['topic'] for q in previous], 'previous_titles':[q['title'] for q in previous],
         'batch':batch, 'total_questions':total, 'batch_questions':count, 'correction':correction,
         'rules':[f'이번 배치에는 새로운 질문 {count}개만 생성한다. 전체 목표는 {total}문항이다.',
                  '첫 7문항을 다시 묻지 말고 응답을 구체화한다. 이전 배치와 다른 주제를 선택한다.',
                  '게이머는 구체적인 게임 경험, 비게이머는 쉽게 이해할 수 있는 상황으로 질문한다.',
                  '선택지는 가급적 3개, max는 가급적 1. 각 선택지는 1~2개 비교 항목을 연결한다. 중립 선택지만 weights를 비울 수 있다.',
-                 'field는 axis, genre, tag, price 중 하나, value는 allowed_values에 있는 값 그대로. score는 -3,-2,-1,1,2,3 중 하나.',
+                 'weights에는 attribute_codes에서 선택한 정확한 ID(attribute)와 score만 작성한다. ID를 새로 만들지 않는다. score는 -3,-2,-1,1,2,3 중 하나.',
                  '양수는 선호, 음수는 비선호. 같은 질문의 서로 다른 선택지는 서로 다른 가중치 조합이어야 한다. 빈 weights는 질문당 최대 1개. 최소 2개 선택지는 가중치를 갖는다.',
                  '기기와 불호 등 이미 확정한 제한을 임의로 변경하지 않는다. 게임 제목을 직접 추천하지 않는다.',
                  '가격 조건 free=무료, under_20000=2만원 미만, 20000_to_50000=2~5만원, over_50000=5만원 초과.'],
-        'output_schema':{'questions':[{'title':'새 질문','topic':'고유 측정 주제','max':1,'options':[{'label':'선택지','weights':[{'field':'axis','value':'comfort','score':3}]}]}]}},ensure_ascii=False)
+        'output_schema':{'questions':[{'title':'게임에서 여유롭게 시간을 보내는 것이 중요한가요?','topic':'여유로운 진행','max':1,'options':[{'label':'여유로운 플레이 선호','weights':[{'attribute':'A004','score':3}]},{'label':'빠른 진행 선호','weights':[{'attribute':'A004','score':-3}]},{'label':'상관없음','weights':[]}]}]}},ensure_ascii=False)
 
 
 def validate_count(payload):
@@ -191,7 +231,7 @@ async def generate(track, quick, vocab, request, timeout, *, chat=None, progress
             for attempt in range(4):
                 count = end-len(questions)
                 try:
-                    payload = await chat(SYSTEM, prompt(track,quick,vocab,questions,request,batch,total,count,correction),max_tokens=2600)
+                    payload = await chat(SYSTEM, prompt(track,quick,vocab,questions,request,batch,total,count,correction),max_tokens=2600,schema=question_schema(vocab,count))
                     raw = payload.get('questions')
                     if not isinstance(raw,list):
                         raise ValueError('배치 문항 수 오류')
@@ -200,7 +240,7 @@ async def generate(track, quick, vocab, request, timeout, *, chat=None, progress
                         if len(questions) >= end:
                             break
                         try:
-                            questions.extend(validate_batch({'questions':[item]},vocab,questions,quick,1))
+                            questions.extend(validate_batch({'questions':[decode_question(item,vocab)]},vocab,questions,quick,1))
                         except (ValueError, KeyError, TypeError) as exc:
                             errors.append(validation_reason(exc))
                     if len(questions) == end:
@@ -208,7 +248,7 @@ async def generate(track, quick, vocab, request, timeout, *, chat=None, progress
                     correction = '이미 채택된 문항은 반복하지 말고 누락된 문항만 생성한다. 수정할 점: '+', '.join(sorted(set(errors)) or ['정확한 문항 수'])
                 except (ValueError, KeyError, TypeError) as exc:
                     correction = '출력 형식을 수정한다: '+validation_reason(exc)
-                log.info('dynamic survey batch=%s accepted=%s remaining=%s retry=%s',batch,len(questions),end-len(questions),attempt+1)
+                log.info('dynamic survey batch=%s accepted=%s remaining=%s retry=%s reason=%s',batch,len(questions),end-len(questions),attempt+1,correction)
             if len(questions) != end:
                 raise ValueError(f'AI 문항 생성 실패: 배치 {batch}')
             if progress:

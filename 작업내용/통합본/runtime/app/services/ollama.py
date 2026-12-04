@@ -88,27 +88,27 @@ async def chat_json(system: str, user: str, temperature: float = 0.4, max_tokens
     raise RuntimeError("이 배포본은 로컬 AI를 사용하지 않습니다.")
 
 
-async def survey_chat_json(system: str, user: str, max_tokens: int = 2800) -> dict:
+async def survey_chat_json(system: str, user: str, max_tokens: int = 2800, schema: dict | None = None) -> dict:
     """심층 설문만 인증된 Ollama 프록시에 연결한다. 일반 채팅 기능은 활성화하지 않는다."""
     s = get_settings()
     if not s.ollama_survey_enabled:
         raise RuntimeError("심층 설문 AI가 비활성화되어 있습니다.")
-    return await _survey_request(system,user,max_tokens)
+    return await _survey_request(system,user,max_tokens,schema)
 
 
-async def probe_chat_json(system: str, user: str, max_tokens: int = 2800) -> dict:
+async def probe_chat_json(system: str, user: str, max_tokens: int = 2800, schema: dict | None = None) -> dict:
     if not get_settings().ollama_smoke_test:
         raise RuntimeError('진단 모드가 비활성화되어 있습니다.')
-    return await _survey_request(system,user,max_tokens)
+    return await _survey_request(system,user,max_tokens,schema)
 
 
-async def _survey_request(system: str, user: str, max_tokens: int) -> dict:
+async def _survey_request(system: str, user: str, max_tokens: int, schema: dict | None = None) -> dict:
     s = get_settings()
     base, headers = _connection()
     async with _semaphore():
         async with httpx.AsyncClient(timeout=httpx.Timeout(min(max(s.ollama_timeout, 5), 120), connect=10), follow_redirects=False) as client:
             res = await client.post(f'{base}/api/chat', headers=headers, json={
-                'model': s.ollama_model, 'stream': False, 'format': 'json', 'keep_alive': s.ollama_keep_alive,
+                'model': s.ollama_model, 'stream': False, 'format': schema or 'json', 'keep_alive': s.ollama_keep_alive,
                 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
                 'think': False,
                 'options': {'temperature': 0.25, 'num_predict': max_tokens, 'num_ctx': max(4096,min(s.ollama_survey_num_ctx,16384))},

@@ -116,3 +116,14 @@ def test_partial_batch_retries_only_missing_questions(client,monkeypatch):
     assert r.status_code==200,r.text
     assert len(r.json()['questions'])==21
     assert calls[:2]==[5,1]
+
+
+def test_attribute_codes_preserve_server_validated_mapping():
+    vocab=ds.vocabulary([{'genres':['Adventure'],'tags':['Story Rich']}])
+    codes=ds.attribute_codes(vocab)
+    code=next(k for k,v in codes.items() if v==('tag','story rich'))
+    item={'options':[{'label':'스토리 선호','weights':[{'attribute':code,'score':3}]}]}
+    assert ds.decode_question(item,vocab)['options'][0]['weights']==[{'field':'tag','value':'story rich','score':3}]
+    item['options'][0]['weights'][0]['attribute']='A999'
+    with pytest.raises(ValueError):ds.decode_question(item,vocab)
+    assert ds.question_schema(vocab,3)['properties']['questions']['minItems']==3
