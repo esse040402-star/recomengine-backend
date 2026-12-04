@@ -36,13 +36,16 @@ def test_dynamic_survey_generate_and_score(client,monkeypatch,total):
     async def fake(system,user,**kwargs):
         p=json.loads(user);calls.append(p)
         assert len(p['first_seven'])==7
+        if p.get('task')=='topic_plan': return {'topics':[f'세부 취향 {i}' for i in range(1,total+1)]}
         if 'batch' not in p: return {'question_count':total}
-        return batch(p['batch'],p['batch_questions'])
+        out=batch(p['batch'],p['batch_questions'])
+        for q,topic in zip(out['questions'],p['required_topics']): q['topic']=topic
+        return out
     monkeypatch.setattr(ollama,'survey_chat_json',fake)
     res=client.post('/api/survey/dynamic/generate',json={'track':'gamer','answers':quick()})
     assert res.status_code==200,res.text
     d=res.json();assert len(d['questions'])==total==d['question_count']
-    assert len(calls)==1+(total+4)//5
+    assert len(calls)==2+(total+4)//5
     assert len(calls[-1]['previous_topics'])==((total-1)//5)*5
     answers={q['id']:['0'] for q in d['questions']}
     r=client.post('/api/survey/dynamic/score',json={'token':d['token'],'answers':answers})
@@ -59,13 +62,15 @@ def test_dynamic_survey_generate_and_score(client,monkeypatch,total):
 def test_invalid_ai_mapping_retried_then_rejected(client,monkeypatch):
     calls=[]
     async def bad(system,user,**k):
-        if 'batch' not in json.loads(user): return {'question_count':20}
+        req=json.loads(user)
+        if req.get('task')=='topic_plan': return {'topics':[f'세부 취향 {i}' for i in range(1,21)]}
+        if 'batch' not in req: return {'question_count':20}
         calls.append(1);p=batch();
         for q in p['questions']: q['options'][0]['weights'][0]['value']='not-in-db'
         return p
     monkeypatch.setattr(ollama,'survey_chat_json',bad)
     r=client.post('/api/survey/dynamic/generate',json={'track':'nongamer','answers':quick('nongamer')})
-    assert r.status_code==503 and len(calls)==4
+    assert r.status_code==503 and len(calls)==6
 
 
 def test_quick_answers_invalid_and_disabled(client,monkeypatch):
@@ -101,6 +106,7 @@ def test_partial_batch_retries_only_missing_questions(client,monkeypatch):
     calls=[]
     async def fake(system,user,**kwargs):
         p=json.loads(user)
+        if p.get('task')=='topic_plan': return {'topics':[f'고유 세부 취향 {i}' for i in range(1,22)]}
         if 'batch' not in p: return {'question_count':21}
         calls.append(p['batch_questions'])
         n=len(p['previous_topics'])

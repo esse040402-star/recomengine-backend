@@ -128,14 +128,14 @@ def attribute_codes(vocab):
     return {f'A{i:03}':(field,value) for i,(field,value) in enumerate((f,v) for f,values in vocab.items() for v in values)}
 
 
-def question_schema(vocab, count):
+def question_schema(vocab, count, topics=None):
     def obj(properties):
         return {'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
     def array(items, minimum, maximum):
         return {'type':'array','items':items,'minItems':minimum,'maxItems':maximum}
     weight=obj({'attribute':{'type':'string','enum':list(attribute_codes(vocab))},'score':{'type':'integer','enum':[-3,-2,-1,1,2,3]}})
     option=obj({'label':{'type':'string'},'weights':array(weight,0,2)})
-    question=obj({'title':{'type':'string'},'topic':{'type':'string'},'max':{'type':'integer','enum':[1,2]},'options':array(option,3,4)})
+    question=obj({'title':{'type':'string'},'topic':({'type':'string','enum':topics} if topics else {'type':'string'}),'max':{'type':'integer','enum':[1,2]},'options':array(option,3,4)})
     return obj({'questions':array(question,count,count)})
 
 
@@ -164,20 +164,20 @@ def decode_question(item,vocab):
     return {**item,'options':decoded}
 
 
-def prompt(track, quick, vocab, previous, request, batch, total, count, correction=''):
+def prompt(track, quick, vocab, previous, request, batch, total, count, correction='', topics=None):
     return json.dumps({'track':track, 'first_seven':quick['evidence'], 'initial_profile':quick['axes'],
         'user_request':request, 'attribute_codes':{k:f'{f}: {v}' for k,(f,v) in attribute_codes(vocab).items()},
         'previous_topics':[q['topic'] for q in previous], 'previous_titles':[q['title'] for q in previous],
-        'batch':batch, 'total_questions':total, 'batch_questions':count, 'correction':correction,
+        'batch':batch, 'total_questions':total, 'batch_questions':count, 'required_topics':topics or [], 'correction':correction,
         'rules':[f'이번 배치에는 새로운 질문 {count}개만 생성한다. 전체 목표는 {total}문항이다.',
-                 '첫 7문항을 다시 묻지 말고 응답을 구체화한다. 이전 배치와 다른 주제를 선택한다.',
+                 'required_topics에 지정된 각각의 주제로 정확히 한 문항씩 작성한다. topic은 지정된 문자열 그대로 사용한다. 이전 질문 제목을 재사용하지 않는다.',
                  '게이머는 구체적인 게임 경험, 비게이머는 쉽게 이해할 수 있는 상황으로 질문한다.',
                  '선택지는 가급적 3개, max는 가급적 1. 각 선택지는 1~2개 비교 항목을 연결한다. 중립 선택지만 weights를 비울 수 있다.',
                  'weights에는 attribute_codes에서 선택한 정확한 ID(attribute)와 score만 작성한다. ID를 새로 만들지 않는다. score는 -3,-2,-1,1,2,3 중 하나.',
                  '양수는 선호, 음수는 비선호. 같은 질문의 서로 다른 선택지는 서로 다른 가중치 조합이어야 한다. 빈 weights는 질문당 최대 1개. 최소 2개 선택지는 가중치를 갖는다.',
                  '기기와 불호 등 이미 확정한 제한을 임의로 변경하지 않는다. 게임 제목을 직접 추천하지 않는다.',
                  '가격 조건 free=무료, under_20000=2만원 미만, 20000_to_50000=2~5만원, over_50000=5만원 초과.'],
-        'output_schema':{'questions':[{'title':'게임에서 여유롭게 시간을 보내는 것이 중요한가요?','topic':'여유로운 진행','max':1,'options':[{'label':'여유로운 플레이 선호','weights':[{'attribute':'A004','score':3}]},{'label':'빠른 진행 선호','weights':[{'attribute':'A004','score':-3}]},{'label':'상관없음','weights':[]}]}]}},ensure_ascii=False)
+        'output_fields':'questions 배열: title, topic, max, options(label, weights(attribute, score))'},ensure_ascii=False)
 
 
 def validate_count(payload):
@@ -200,13 +200,44 @@ def count_prompt(track, quick, vocab, request):
         'output_schema':{'question_count':'20~30 사이 정수'}},ensure_ascii=False)
 
 
+async def plan_topics(chat,track,quick,vocab,request,total):
+    topics=[]
+    used={_norm(q['question']) for q in quick['evidence']}
+    for _ in range(4):
+        count=total-len(topics)
+        schema={'type':'object','properties':{'topics':{'type':'array','items':{'type':'string'},'minItems':count,'maxItems':count}},'required':['topics'],'additionalProperties':False}
+        prompt=json.dumps({'task':'topic_plan','track':track,'first_seven':quick['evidence'],
+            'initial_profile':quick['axes'],'user_request':request,'allowed_values':vocab,
+            'count':count,'already_planned':topics,
+            'rules':['게임 추천에 필요한 구체적이고 서로 다른 측정 주제를 count개 계획한다.',
+                     '이미 응답한 조건이나 already_planned 주제는 반복하지 않는다.',
+                     '주제는 2~50자 한국어 명사구로 작성한다. 게임 장르 하나만 반복하지 않는다.',
+                     '전투 방식, 이야기 구성, 탐색, 전략, 진행 속도, 분위기, 세계관 등 서로 다른 세부 속성을 고려하되 실제 비교 가능한 항목을 우선한다.',
+                     '질문이나 선택지 문장을 작성하지 말고 topics 배열만 반환한다.']},ensure_ascii=False)
+        try:
+            data=await chat(SYSTEM,prompt,max_tokens=1600,schema=schema)
+            values=data.get('topics')
+            if not isinstance(values,list):
+                continue
+            for value in values:
+                try: topic=_text(value,2,50)
+                except ValueError: continue
+                key=_norm(topic)
+                if key and key not in used:
+                    topics.append(topic);used.add(key)
+                    if len(topics)==total: return topics
+        except (ValueError,KeyError,TypeError):
+            continue
+    raise ValueError('AI 주제 계획 실패')
+
+
 def validation_reason(exc):
     # 모델 원문이나 사용자의 답변을 기록하지 않는다.
     safe = {'배치 문항 수 오류','문항 형식 오류','문장 길이 또는 형식 오류',
             '중복 질문 또는 측정 주제','선택지 개수 또는 최대 선택 수 오류','선택지 형식 오류',
             '중복 선택지','가중치 매핑 수 오류','가중치 형식 오류',
             '허용되지 않는 비교 항목 또는 점수','선택지별 가중치가 구분되지 않음',
-            '유효한 비교 선택지가 부족함','AI 출력 토큰 한도 초과'}
+            '유효한 비교 선택지가 부족함','AI 출력 토큰 한도 초과','지정 주제 불일치'}
     return str(exc) if str(exc) in safe else 'JSON 구조 오류'
 
 
@@ -222,16 +253,22 @@ async def generate(track, quick, vocab, request, timeout, *, chat=None, progress
                     raise ValueError('AI 문항 수 결정 실패')
         if progress:
             progress('plan', total, 0)
+        topics = await plan_topics(chat,track,quick,vocab,request,total)
+        if progress:
+            progress('topics',total,len(topics))
         questions = []
         batch = 0
         while len(questions) < total:
             batch += 1
             end = min(len(questions)+BATCH_SIZE,total)
+            assigned = [topic for topic in topics if topic not in {q['topic'] for q in questions}][:end-len(questions)]
             correction = ''
-            for attempt in range(4):
-                count = end-len(questions)
+            for attempt in range(6):
+                missing = [topic for topic in assigned if topic not in {q['topic'] for q in questions}]
+                if attempt>=3: missing=missing[:1]
+                count = len(missing)
                 try:
-                    payload = await chat(SYSTEM, prompt(track,quick,vocab,questions,request,batch,total,count,correction),max_tokens=2600,schema=question_schema(vocab,count))
+                    payload = await chat(SYSTEM, prompt(track,quick,vocab,questions,request,batch,total,count,correction,missing),max_tokens=2600,schema=question_schema(vocab,count,missing))
                     raw = payload.get('questions')
                     if not isinstance(raw,list):
                         raise ValueError('배치 문항 수 오류')
@@ -240,6 +277,8 @@ async def generate(track, quick, vocab, request, timeout, *, chat=None, progress
                         if len(questions) >= end:
                             break
                         try:
+                            if not isinstance(item,dict) or item.get('topic') not in missing:
+                                raise ValueError('지정 주제 불일치')
                             questions.extend(validate_batch({'questions':[decode_question(item,vocab)]},vocab,questions,quick,1))
                         except (ValueError, KeyError, TypeError) as exc:
                             errors.append(validation_reason(exc))
