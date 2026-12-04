@@ -85,7 +85,7 @@ extras.push(Q('d27','adaptive_pace',ctx.session==='short'?'짧게 즐기고 싶�
 if(ctx.deviceUnknown)extras.push(Q('d28','adaptive_device','TV로 즐기려면 연결할 게임 기기가 필요해요. 사용할 수 있는 기기는?',[O('게임 콘솔이 있어요','',{platforms:['console'],deviceUnknown:false}),O('PC·노트북을 연결할 수 있어요','',{platforms:['pc'],deviceUnknown:false}),O('스마트폰으로 먼저 시작할래요','',{platforms:['mobile'],deviceUnknown:false}),O('아직 정하지 않았어요','',{platforms:[],deviceUnknown:true})]));
 else extras.push(Q('d28','adaptive_social',ctx.social==='coop'?'함께 즐기고 싶다고 했어요. 약속된 시간은 어떤가요?':ctx.social==='pvp'?'승부를 즐긴다고 했어요. 어떤 경쟁이 더 편한가요?':'내 페이스로 즐긴다면, 다른 사람의 흔적은 어떤가요?',ctx.social==='coop'?[O('친구와 시간을 맞출 수 있어요','c45',{social:'coop'}),O('각자 접속하고 느슨하게 함께','h85',{social:'coop'}),O('시간 제약 없이 혼자도 가능하게','h90',{social:'solo'})]:ctx.social==='pvp'?[O('직접 마주하는 실시간 승부','c100',{social:'pvp'}),O('같은 과제의 기록 비교','c70'),O('친구와 가벼운 대결','c45')]:[O('다른 사람과 완전히 분리','h90 c0',{social:'solo'}),O('작품이나 기록만 둘러보기','e75 x70'),O('원할 때만 함께하기','h85',{social:'coop'})]));return [...list,...extras];}
 function validAnswers(questions,answers){return questions.every(q=>{const a=answers?.[q.id];return Array.isArray(a)&&a.length>=1&&a.length<=q.max&&new Set(a).size===a.length&&a.every(id=>q.options.some(o=>o.id===id))&&!(a.length>1&&q.options.some(o=>o.prefs?.none&&a.includes(o.id)));});}
-function report(s){const stages=[];if(s.quick?.completed)stages.push({kind:'quick',qs:s.quick.questions||quickQuestions(s.track),answers:s.quick.answers,weight:.55});if(s.deep?.completed)stages.push({kind:'deep',qs:s.deep.questions,answers:s.deep.answers,weight:1});if(s.preference?.completed)stages.push({kind:'preference',qs:s.preference.questions||profileQuestions(s.preference.track||s.track),answers:s.preference.answers,weight:1.4});
+function report(s){const stages=[];if(s.quick?.completed)stages.push({kind:'quick',qs:s.quick.questions||quickQuestions(s.track),answers:s.quick.answers,weight:.55});if(s.deep?.completed&&s.deep.source!=='ollama')stages.push({kind:'deep',qs:s.deep.questions,answers:s.deep.answers,weight:1});if(s.preference?.completed)stages.push({kind:'preference',qs:s.preference.questions||profileQuestions(s.preference.track||s.track),answers:s.preference.answers,weight:1.4});
 const sums=Array(6).fill(0),weights=Array(6).fill(0),prefs={avoid:[],platforms:[]},evidence=[];
 for(const st of stages)for(const q of st.qs){const options=selected(q,st.answers);if(!options.length)continue;evidence.push({stage:st.kind,field:q.field,question:q.title,answer:options.map(o=>o.label).join(' · '),axes:AXIS_KEYS.map((_,i)=>i).filter(i=>options.some(o=>Number(o.values?.[i])>=65))});
 for(let i=0;i<6;i++){const vals=options.map(o=>o.values?.[i]).filter(v=>Number.isFinite(v));if(vals.length){sums[i]+=vals.reduce((a,b)=>a+b,0)/vals.length*st.weight;weights[i]+=st.weight;}}
@@ -93,8 +93,10 @@ const questionPrefs={};for(const o of options)for(const [k,v] of Object.entries(
 for(const [k,v] of Object.entries(questionPrefs)){if(k==='social')prefs.social=combine(prefs.social,v);else if(k==='avoid')prefs.avoid=[...new Set([...prefs.avoid,...v])];else {prefs[k]=v;if(k==='platforms'&&v.length)prefs.deviceUnknown=false;}}
 }
 if(s.filters?.platforms!==undefined)prefs.platforms=s.filters.platforms;if(s.filters?.avoid!==undefined)prefs.avoid=s.filters.avoid;
+const dynamic=s.deep?.completed&&s.deep.source==='ollama'&&s.deep.analysis?s.deep:null;
+if(dynamic){for(const q of dynamic.questions){const opts=selected(q,dynamic.answers);if(opts.length)evidence.push({stage:'deep',field:q.field||q.topic,question:q.title,answer:opts.map(o=>o.label).join(' · '),axes:[]});}}
 const axes=sums.map((n,i)=>weights[i]?Math.round(n/weights[i]):50),top=axes.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v), names=['손맛을 즐기는 도전자','한 수 앞을 보는 전략가','새로운 길을 찾는 탐험가','이야기에 빠지는 감상가','여유를 만드는 힐링 플레이어','승부를 즐기는 챌린저'];
-const r={axes,coverage:weights.map(w=>w>0),top:top.slice(0,2).map(t=>t.i),title:names[top[0].i],prefs,evidence,stage:stages.at(-1)?.kind||'quick',count:stages.reduce((n,st)=>n+st.qs.filter(q=>selected(q,st.answers).length).length,0)};r.feedback=s.feedback||{};r.recommendations=recommend(r);return r;}
+const r={axes,coverage:weights.map(w=>w>0),top:top.slice(0,2).map(t=>t.i),title:names[top[0].i],prefs,evidence,stage:stages.at(-1)?.kind||'quick',count:stages.reduce((n,st)=>n+st.qs.filter(q=>selected(q,st.answers).length).length,0)};if(dynamic){r.count+=dynamic.questions.length;r.dynamicAdjustments=dynamic.analysis.adjustments||{};r.dynamicWeights=dynamic.analysis.weights||[];if(!s.preference?.completed)r.stage='deep';}r.feedback=s.feedback||{};r.recommendations=recommend(r);return r;}
 function explainGame(r,g){
  const p=r.prefs,items=[],evidence=fields=>[...r.evidence].reverse().find(e=>fields.some(f=>e.field===f||e.field.includes(f)));
  const add=(label,detail,fields)=>{const e=evidence(fields);if(e)items.push({label,detail,answer:e.answer});};
@@ -173,10 +175,13 @@ function recommend(r){
     if(wanted.length)add(has(wanted)?100:45,weight,has(wanted));
   }
   const metadataAdjustment=metadataFit(g,p),feedbackAdjustment=feedbackWeight(g,r.feedback);
-  const score=Math.max(0,Math.min(100,(mass?sum/mass:65)+metadataAdjustment*.25+feedbackAdjustment));
+  const app=String(g.app||String(g.id).replace(/^steam-/,''));
+  const adjustment=r.dynamicAdjustments?.[app];
+  const dynamicAdjustment=Number.isFinite(adjustment)?Math.max(-25,Math.min(25,adjustment)):0;
+  const score=Math.max(0,Math.min(100,(mass?sum/mass:65)+metadataAdjustment*.25+feedbackAdjustment+dynamicAdjustment));
   const reasons=r.top.filter(i=>observed[i]&&known[i]&&g.axes[i]>=65).map(i=>AXES[i]);
   const matches=explainGame(r,g);
-  return {...g,metadataAdjustment,feedbackAdjustment,fit:Math.round(score*10)/10,matchEvidence:evidence,reasons:reasons.length?reasons:['선호 조건에 맞는 구성'],matches,explanation:matches[0]?.detail||'선택한 기기와 확인된 게임 정보를 비교했어요.'};
+  return {...g,metadataAdjustment,feedbackAdjustment,dynamicAdjustment,fit:Math.round(score*10)/10,matchEvidence:evidence,reasons:reasons.length?reasons:['선호 조건에 맞는 구성'],matches,explanation:matches[0]?.detail||'선택한 기기와 확인된 게임 정보를 비교했어요.'};
  }).filter(g=>!r.count||g.matchEvidence>0).sort((a,b)=>b.fit-a.fit||b.matchEvidence-a.matchEvidence||String(a.id).localeCompare(String(b.id)));
 }
 

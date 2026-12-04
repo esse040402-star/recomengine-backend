@@ -1,4 +1,7 @@
 import React from 'react';
 export function deepIntro(ctx) {
-  return <div className="panel intro-panel"><div className="big-icon">{ctx.icon('Sparkles')}</div><h1>{'질문지를 넘어,'}<br /><span className="gradient-text">{'AI와 직접 대화해보세요.'}</span></h1><p>{'기존 28문항 맞춤 설문은 자유 대화형 AI 추천으로 대체되었어요.'}<br />{'원하는 게임을 편하게 설명하면 AI가 필요한 내용을 물어보고 게임 5개를 추천합니다.'}</p><div className="intro-points"><div className="intro-point"><b>{ctx.icon('MessageCircle')}</b>{'자유 대화'}</div><div className="intro-point"><b>{ctx.icon('Sparkles')}</b>{'자동 추천'}</div><div className="intro-point"><b>5</b>{'맞춤 게임'}</div></div><div className="row">{ctx.routeBtn(<>{'AI 추천 시작하기'}{ctx.icon('ArrowRight')}</>, 'home', 'btn primary')}{ctx.routeBtn('나중에', 'home', 'btn ghost')}</div></div>;
+  const pending=ctx.state.drafts.deep;
+  return <div className="panel intro-panel"><div className="big-icon">{ctx.icon('Sparkles')}</div><h1>나에게 맞는<br/><span className="gradient-text">AI 심층설문</span></h1><p>첫 7문항의 답변을 바탕으로 AI가 필요한 질문을 직접 구성합니다.<br/>20~30문항을 통해 게임 추천 기준을 더욱 세밀하게 만들어요.</p>
+  {ctx.generationBusy?<div className="note" role="status"><span className="spinner"/> AI가 질문과 선택지를 생성하고 있어요. 생성 후 설문이 시작됩니다.</div>:ctx.generationError?<p role="alert" className="note">{ctx.generationError}</p>:null}
+  <div className="row">{ctx.generationBusy?ctx.btn('나중에','cancel-generation','btn ghost'): <>{pending?ctx.btn('설문 이어서 진행','resume','btn primary','data-kind="deep"'):ctx.btn(<>{ctx.generationError?'다시 생성하기':'AI 설문 생성하기'}{ctx.icon('ArrowRight')}</>,'generate','btn primary')}{pending?ctx.btn('새 설문 생성','retake','btn','data-kind="deep"'):null}{ctx.routeBtn('나중에','home','btn ghost')}</>}</div></div>;
 }

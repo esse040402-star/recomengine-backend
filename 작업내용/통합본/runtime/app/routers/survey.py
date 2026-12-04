@@ -105,7 +105,7 @@ async def generate_dynamic(body: DynamicGenerateIn, request: Request, user_id: s
     async with _generation_lock:
         throttle.fail(key)
         try:
-            games = await games_repo.load_all_games('id,title,genres,tags,platforms,price_info')
+            games = await games_repo.load_all_games('id,title,steam_app_id,genres,tags,platforms,price_info,source_data')
             vocab = dynamic_survey.vocabulary(games)
             questions = await dynamic_survey.generate(body.track,quick,vocab,body.request,settings.ollama_survey_timeout)
             return dynamic_survey.issue(body.track,quick,questions,user_id)
@@ -122,8 +122,8 @@ async def score_dynamic(body: DynamicScoreIn, user_id: str | None = Depends(opti
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
     try:
-        games = await games_repo.load_all_games('id,title,genres,tags,platforms,price_info')
+        games = await games_repo.load_all_games('id,title,steam_app_id,genres,tags,platforms,price_info,source_data')
     except Exception as exc:
         log.warning('동적 심층 설문 게임 조회 실패: %s',safe_errors.describe(exc))
         raise HTTPException(503,'게임 데이터를 조회하지 못했습니다.') from exc
-    return {'survey_id':data['survey_id'],'weights':weights,'recommendations':dynamic_survey.rank_games(data['quick'],weights,games),'persisted':False}
+    return {'survey_id':data['survey_id'],'weights':weights,'recommendations':dynamic_survey.rank_games(data['quick'],weights,games),'adjustments':dynamic_survey.catalog_adjustments(weights,games),'persisted':False}

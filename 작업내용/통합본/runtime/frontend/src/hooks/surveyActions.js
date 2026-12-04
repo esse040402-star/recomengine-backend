@@ -1,4 +1,5 @@
 import E from '../services/preferenceEngine';
+import {scoreDynamicSurvey} from '../services/dynamicSurvey.js';
 import { generateSurvey } from '../services/recommendationService';
 import { saveDiagnosisToBackend } from '../services/recommendationService';
 export function chooseOption(question, answers, id) { let selected = [...(answers[question.id] || [])]; const option = question.options.find(o => o.id === id); if (!option) return answers; if (question.max === 1) selected = [id]; else if (selected.includes(id)) selected = selected.filter(x => x !== id); else if (option.prefs?.none) selected = [id]; else { selected = selected.filter(x => !question.options.find(o => o.id === x)?.prefs?.none); if (selected.length >= question.max) return answers; selected.push(id); } return { ...answers, [question.id]: selected }; }
@@ -10,7 +11,7 @@ export function surveyActions(c) {
         'start': ({ kind }) => start(kind), 'resume': ({ kind }) => c.goto('survey/' + kind),
         'answer': ({ kind, id }) => { const d = c.state.drafts[kind], q = c.questions(kind)[d.index]; patch({ drafts: { ...c.state.drafts, [kind]: { ...d, answers: chooseOption(q, d.answers, id) } } }); },
         'previous': ({ kind }) => { const d = c.state.drafts[kind]; patch({ drafts: { ...c.state.drafts, [kind]: { ...d, index: Math.max(0, d.index - 1) } } }); c.setUI({ surveyDirection: -1 }); },
-        'next': ({ kind }) => {
+        'next': async ({ kind }) => {
             const d = c.state.drafts[kind];
             const qs = c.questions(kind);
 
@@ -33,7 +34,17 @@ export function surveyActions(c) {
                 return;
             }
 
-            const drafts = { ...c.state.drafts };
+            let analysis;
+            if(kind==='deep'&&d.source==='ollama'){
+                if(c.aiBusyRef.current)return;
+                c.aiBusyRef.current=true;c.setUI({generationBusy:true});
+                const epoch=++c.requestEpoch.current;
+                try{analysis=await scoreDynamicSurvey(d,d.answers);if(epoch!==c.requestEpoch.current)return;}
+                catch(error){if(epoch===c.requestEpoch.current)c.toast(error.message);return;}
+                finally{c.aiBusyRef.current=false;c.setUI({generationBusy:false});}
+            }
+            const current=c.latestState.current;
+            const drafts = { ...current.drafts };
             delete drafts[kind];
 
             const completedSurvey = {
@@ -45,12 +56,13 @@ export function surveyActions(c) {
                 questions: qs,
                 track: d.track || c.state.track,
                 source: d.source,
+                ...(analysis?{analysis,surveyId:d.surveyId}:{}),
                 ...(kind !== 'deep' ? { schema: 3 } : {}),
                 completedAt: new Date().toISOString(),
             };
 
             const nextState = {
-                ...c.state,
+                ...current,
                 [kind]: completedSurvey,
                 drafts,
                 filters: {},
@@ -74,6 +86,7 @@ export function surveyActions(c) {
             );
 
             // Supabase 저장은 화면 이동을 막지 않고 백그라운드에서 진행
+            if(analysis)return; // AI answers and validated results are saved through the account-state queue.
             saveDiagnosisToBackend(nextState)
                 .then((result) => {
                     if (result) c.toast('진단 결과와 추천 게임을 서버에 저장했어요.');
@@ -86,7 +99,22 @@ export function surveyActions(c) {
         'pause': () => { c.goto('home'); c.toast('답변을 저장했어요. 이어서 진행할 수 있습니다.'); },
         'retake': ({ kind }) => c.showDialog('retake', { kind }),
         'confirm-retake': ({ kind }) => { c.closeDialog(); if (kind === 'deep') { const drafts = { ...c.state.drafts }; delete drafts.deep; patch({ drafts }); c.goto('deep-intro'); } else start(kind, true); },
-        'generate': async () => { if (!c.state.quick?.completed) { c.goto('home'); return; } if (c.generationBusy) return; c.setUI({ generationBusy: true }); const token = ++c.requestEpoch.current; const generated = await generateSurvey(c.state); if (token !== c.requestEpoch.current) { c.setUI({ generationBusy: false }); return; } patch({ drafts: { ...c.state.drafts, deep: { ...generated, runId: crypto.randomUUID(), origin: 'PAGE', startedAt: new Date().toISOString(), track: c.state.track, answers: {}, index: 0 } } }); c.setUI({ generationBusy: false }); c.goto('survey/deep'); if (generated.source === 'adaptive') c.toast('AI 연결 대신 응답 기반 맞춤 질문으로 진행합니다.'); },
+        'generate': async () => {
+            if(!c.state.quick?.completed){c.goto('home');return;}
+            if(c.aiBusyRef.current)return;
+            c.aiBusyRef.current=true;c.setUI({generationBusy:true,generationError:null});
+            const epoch=++c.requestEpoch.current;
+            try{
+                const generated=await generateSurvey(c.state);
+                if(epoch!==c.requestEpoch.current)return;
+                const current=c.latestState.current;
+                patch({drafts:{...current.drafts,deep:{...generated,runId:crypto.randomUUID(),origin:'PAGE',startedAt:new Date().toISOString(),track:current.track,answers:{},index:0}}});
+                c.goto('survey/deep');
+            }catch(error){if(epoch===c.requestEpoch.current)c.setUI({generationError:error.message});}
+            finally{c.aiBusyRef.current=false;c.setUI({generationBusy:false});}
+        },
+        'cancel-generation':()=>{c.requestEpoch.current++;c.setUI({generationError:null});c.goto('home');},
+
         'confirm-restart': () => { patch({ track: null, quick: null, deep: null, preference: null, drafts: {}, filters: {}, bannerDismissed: false }); c.requestEpoch.current++; c.setUI({ guidedChat: null, forceOnboarding: true }); c.closeDialog(); c.goto('welcome'); c.toast('첫 7문항부터 다시 시작할 수 있어요.'); }
     };
 }

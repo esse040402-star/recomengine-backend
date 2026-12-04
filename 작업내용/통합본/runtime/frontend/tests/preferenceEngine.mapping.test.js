@@ -62,3 +62,21 @@ test('실제 DB 메타데이터의 근거로 복수 목적과 제외 조건을 �
   assert.ok(r.recommendations[0].fit>r.recommendations.find(g=>g.id==='simulation').fit);
  }finally{engine.setRecommendationCatalog(null);}
 });
+
+
+test('AI 서버 계산은 메인 추천에 반영되며 제외 조건과 기존 프로필을 보존한다',()=>{
+ const g={platforms:['pc'],genres:['adventure'],risks:[],social:['solo'],visuals:['real'],classification:'db-derived',axisCoverage:Array(6).fill(true),axes:[65,65,80,90,75,15]};
+ const a={...g,id:'a',app:111},b={...g,id:'b',app:222},excluded={...g,id:'c',app:333};
+ const state={track:'gamer',quick:{completed:true,schema:3,answers:{q1:['0'],q2:['2'],q3:['2','3'],q4:['0'],q5:['1'],q6:['5'],q7:['0']}},feedback:{c:{hidden:true}}};
+ try{
+  engine.setRecommendationCatalog([a,b,excluded]);
+  const before=engine.report(state);
+  const questions=Array.from({length:24},(_,i)=>({id:'d'+i,field:'topic',title:'질문',options:[{id:'0',label:'선호'}]}));
+  const result=engine.report({...state,deep:{completed:true,source:'ollama',questions,answers:Object.fromEntries(questions.map(q=>[q.id,['0']])),analysis:{adjustments:{111:-20,222:20,333:25},weights:[]}}});
+  assert.equal(result.recommendations[0].id,'b');
+  assert.equal(result.recommendations.find(x=>x.id==='b').dynamicAdjustment,20);
+  assert.equal(result.count,before.count+24);
+  assert.deepEqual(Array.from(result.axes),Array.from(before.axes));
+  assert.ok(!result.recommendations.some(x=>x.id==='c'));
+ }finally{engine.setRecommendationCatalog(null);}
+});

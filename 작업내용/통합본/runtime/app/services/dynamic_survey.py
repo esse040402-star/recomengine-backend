@@ -14,6 +14,7 @@ from app import session_cookie, survey_v3
 from app.auth import session_secret
 from app.services import ollama, recommender
 from app.services.catalog_refresh import price
+from app.services.catalog_traits import traits, canonical
 
 log = logging.getLogger(__name__)
 
@@ -60,7 +61,7 @@ def price_bucket(game):
 def vocabulary(games):
     result = {'axis': list(recommender.AXES)}
     for key, col, limit in [('genre', 'genres', 35), ('tag', 'tags', 90)]:
-        counts = Counter(x.strip().lower() for g in games for x in (g.get(col) or []) if isinstance(x, str) and 0 < len(x.strip()) <= 80)
+        counts = Counter(x for g in games for x in (traits(g)['canonicalGenres'] if key=='genre' else traits(g)['traits']) if 0 < len(x) <= 80)
         result[key] = [x for x, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]]
     observed = {price_bucket(g) for g in games}
     result['price'] = [x for x in PRICE_BUCKETS if x in observed]
@@ -304,7 +305,7 @@ def _secret():
 def issue(track, quick, questions, user_id):
     sid = str(uuid4())
     data = {'uid':user_id or 'guest','kind':'dynamic-survey-v1','survey_id':sid,'track':track,'quick':quick,'questions':questions}
-    return {'survey_id':sid,'source':'ollama','question_count':len(questions),'questions':questions,'token':session_cookie.sign(data,_secret(),86400)}
+    return {'survey_id':sid,'source':'ollama','question_count':len(questions),'questions':questions,'token':session_cookie.sign(data,_secret(),7*86400)}
 
 
 def read(token, user_id):
@@ -369,3 +370,38 @@ def rank_games(quick, weights, games, limit=10):
         if fit >= 70:
             ranked.append({'game_id':game['id'],'title':game['title'],'match_score':round(fit,1),'matched_attributes':evidence})
     return sorted(ranked,key=lambda g:(-g['match_score'],str(g['game_id'])))[:limit]
+
+
+def catalog_adjustments(weights,games):
+    """Server-calculated, per Steam AppID affinities. Never overwrite platform/risk filters."""
+    mass=sum(abs(w['score']) for w in weights)
+    out={}
+    if not mass: return out
+    for row in games:
+        app=row.get('steam_app_id')
+        if not app: continue
+        g=traits(row)
+        genres=set(g['canonicalGenres']); tags=set(g['traits'])
+        raw=0.; known=0.
+        for w in weights:
+            f,v,score=w['field'],w['value'],w['score']
+            if f=='axis':
+                i=recommender.AXES.index(v)
+                if not g['axisCoverage'][i]: continue
+                strength=(g['axes'][i]-50)/50
+            elif f=='genre':
+                if canonical(v) not in genres: continue
+                strength=1.
+            elif f=='tag':
+                if canonical(v) not in tags: continue
+                strength=1.
+            elif f=='price':
+                if price_bucket(row)!=v: continue
+                strength=1.
+            else: continue
+            raw+=score*strength
+            known+=abs(score)
+        if known:
+            delta=25*raw/max(mass*.35,known)
+            out[str(app)]=round(max(-25,min(25,delta)),2)
+    return out

@@ -133,3 +133,14 @@ def test_attribute_codes_preserve_server_validated_mapping():
     item['options'][0]['weights'][0]['attribute']='A999'
     with pytest.raises(ValueError):ds.decode_question(item,vocab)
     assert ds.question_schema(vocab,3)['properties']['questions']['minItems']==3
+
+
+def test_catalog_adjustments_use_real_app_ids_and_canonical_metadata():
+    games=[{'steam_app_id':111,'genres':['어드벤처'],'tags':['스토리 풍부']},
+           {'steam_app_id':222,'genres':['Action'],'tags':['Horror']},
+           {'steam_app_id':333,'genres':['Indie'],'tags':[]}]
+    weights=[{'field':'tag','value':'story rich','score':3},{'field':'tag','value':'horror','score':-3}]
+    result=ds.catalog_adjustments(weights,games)
+    assert result['111']>0 and result['222']<0
+    assert '333' not in result
+    assert ds.catalog_adjustments([],games)=={}

@@ -1,11 +1,11 @@
 import E from './preferenceEngine';
+import {fetchDynamicSurvey} from './dynamicSurvey.js';
 import { request, apiEnabled } from './transport';
 
 import { rememberGuestSession } from './guestSessionStore.js';
 
 export async function generateSurvey(session, requestText = '', { includeProfileContext = true, signal } = {}) {
-  const seed = E.seedAnswers(session), questions = E.deepQuestions(session.track, seed);
-  return { questions, source: 'adaptive' };
+  return fetchDynamicSurvey(session.track,E.seedAnswers(session),requestText,signal);
 }
 export async function saveDiagnosisToBackend(state) {
   if (!apiEnabled || !state.track) return null;
@@ -24,7 +24,7 @@ export async function saveDiagnosisToBackend(state) {
   for (const kind of ['quick', 'deep', 'preference']) {
     const survey = state[kind];
 
-    if (!survey?.completed || !survey.answers) continue;
+    if (!survey?.completed || !survey.answers || (kind==='deep' && survey.source==='ollama')) continue;
 
     for (const [question_id, answer] of Object.entries(survey.answers)) {
       if (answer !== null && answer !== undefined) {
