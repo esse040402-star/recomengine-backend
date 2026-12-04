@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     ollama_keep_alive: str = "10m"
     ollama_concurrency: int = 2
     # 심층 설문 전용. 일반 AI 대화/리포트는 기존 비활성 상태 유지.
+    ollama_connection_enabled: bool = False
     ollama_survey_enabled: bool = False
     ollama_bearer_token: str = ""
     ollama_survey_timeout: float = 180.0

@@ -18,18 +18,42 @@ def _semaphore() -> asyncio.Semaphore:
 
 
 # 프론트는 /api/status 를 2.5초만 기다린다. 넘기면 feeds 까지 못 받아 스팀 실시간 기능이 꺼지므로 전체를 이 안에 끝낸다
-LIST_MODELS_TIMEOUT = 1.0
+LIST_MODELS_TIMEOUT = 1.8
+
+
+def _connection():
+    from urllib.parse import urlsplit
+    s = get_settings()
+    base = s.ollama_base_url.rstrip('/')
+    parsed = urlsplit(base)
+    local = parsed.hostname in ('localhost', '127.0.0.1', '::1')
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError('Ollama URL 형식 오류')
+    if not local and (parsed.scheme != 'https' or not s.ollama_bearer_token):
+        raise ValueError('원격 Ollama는 HTTPS와 Bearer 인증이 필요합니다.')
+    headers = {'Authorization': f'Bearer {s.ollama_bearer_token}'} if s.ollama_bearer_token else {}
+    return base, headers
 
 
 async def _fetch_models() -> list[str]:
-    async with httpx.AsyncClient(timeout=LIST_MODELS_TIMEOUT) as client:
-        r = await client.get(f"{get_settings().ollama_base_url}/api/tags")
+    base, headers = _connection()
+    async with httpx.AsyncClient(timeout=LIST_MODELS_TIMEOUT, follow_redirects=False) as client:
+        r = await client.get(f'{base}/api/tags', headers=headers)
         r.raise_for_status()
-        return [m["name"] for m in r.json().get("models", [])]
+        payload = r.json()
+        if not isinstance(payload, dict) or not isinstance(payload.get('models'), list):
+            raise ValueError('모델 목록 응답 형식 오류')
+        return [m['name'] for m in payload['models'] if isinstance(m, dict) and isinstance(m.get('name'), str)]
 
 
 async def list_models() -> list[str] | None:
-    return None
+    if not get_settings().ollama_connection_enabled:
+        return None
+    try:
+        return await asyncio.wait_for(_fetch_models(), timeout=LIST_MODELS_TIMEOUT)
+    except (httpx.HTTPError, ValueError, asyncio.TimeoutError):
+        return None
+
 
 def model_installed(configured: str, installed: list[str]) -> bool:
     """'llama3' 처럼 태그를 생략해도 'llama3:latest' 와 같은 모델로 본다."""
@@ -69,15 +93,7 @@ async def survey_chat_json(system: str, user: str, max_tokens: int = 2800) -> di
     s = get_settings()
     if not s.ollama_survey_enabled:
         raise RuntimeError("심층 설문 AI가 비활성화되어 있습니다.")
-    from urllib.parse import urlsplit
-    base = s.ollama_base_url.rstrip('/')
-    parsed = urlsplit(base)
-    local = parsed.hostname in ('localhost', '127.0.0.1', '::1')
-    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise ValueError('Ollama URL 형식 오류')
-    if not local and (parsed.scheme != 'https' or not s.ollama_bearer_token):
-        raise ValueError('원격 Ollama는 HTTPS와 Bearer 인증이 필요합니다.')
-    headers = {'Authorization': f'Bearer {s.ollama_bearer_token}'} if s.ollama_bearer_token else {}
+    base, headers = _connection()
     async with _semaphore():
         async with httpx.AsyncClient(timeout=httpx.Timeout(min(max(s.ollama_timeout, 5), 120), connect=10), follow_redirects=False) as client:
             res = await client.post(f'{base}/api/chat', headers=headers, json={
