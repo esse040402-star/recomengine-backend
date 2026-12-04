@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     ollama_survey_enabled: bool = False
     ollama_bearer_token: str = ""
     ollama_survey_timeout: float = 180.0
+    ollama_survey_num_ctx: int = 8192
+    ollama_smoke_test: bool = False
 
     # (선택) 스팀 라이브러리 연동용. https://steamcommunity.com/dev/apikey
     steam_api_key: str = ""

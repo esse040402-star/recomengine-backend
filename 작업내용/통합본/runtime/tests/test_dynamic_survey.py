@@ -12,11 +12,11 @@ def quick(track='gamer'):
     return {q['id']:[q['options'][0]['id']] for q in ds.survey_v3.DATA['quick'][track]}
 
 
-def batch(n=1):
+def batch(n=1, count=5):
     return {'questions':[{'title':f'어떤 플레이 경험을 더 좋아하시나요? 세부 질문 {i}', 'topic':f'세부 취향 {i}', 'max':2,
         'options':[{'label':'이야기 감상','weights':[{'field':'axis','value':'emotion','score':3}]},
                    {'label':'정교한 조작','weights':[{'field':'axis','value':'physical','score':3}]},
-                   {'label':'특별한 선호 없음','weights':[]}]} for i in range((n-1)*7+1,n*7+1)]}
+                   {'label':'특별한 선호 없음','weights':[]}]} for i in range((n-1)*5+1,(n-1)*5+count+1)]}
 
 
 @pytest.fixture
@@ -30,21 +30,24 @@ def client(monkeypatch):
     with TestClient(app) as c:yield c
 
 
-def test_dynamic_survey_generate_and_score(client,monkeypatch):
+@pytest.mark.parametrize('total',[20,23,30])
+def test_dynamic_survey_generate_and_score(client,monkeypatch,total):
     calls=[]
     async def fake(system,user,**kwargs):
         p=json.loads(user);calls.append(p)
         assert len(p['first_seven'])==7
-        return batch(p['batch'])
+        if 'batch' not in p: return {'question_count':total}
+        return batch(p['batch'],p['batch_questions'])
     monkeypatch.setattr(ollama,'survey_chat_json',fake)
     res=client.post('/api/survey/dynamic/generate',json={'track':'gamer','answers':quick()})
     assert res.status_code==200,res.text
-    d=res.json();assert len(d['questions'])==28 and len(calls)==4
-    assert len(calls[-1]['previous_topics'])==21
+    d=res.json();assert len(d['questions'])==total==d['question_count']
+    assert len(calls)==1+(total+4)//5
+    assert len(calls[-1]['previous_topics'])==((total-1)//5)*5
     answers={q['id']:['0'] for q in d['questions']}
     r=client.post('/api/survey/dynamic/score',json={'token':d['token'],'answers':answers})
     assert r.status_code==200,r.text
-    assert r.json()['weights']==[{'field':'axis','value':'emotion','score':84.0}]
+    assert r.json()['weights']==[{'field':'axis','value':'emotion','score':float(total*3)}]
     assert r.json()['persisted'] is False
     assert all(x['game_id']!='mobile' for x in r.json()['recommendations'])
     bad=answers.copy();bad['d01']=['0','2']
@@ -55,7 +58,8 @@ def test_dynamic_survey_generate_and_score(client,monkeypatch):
 
 def test_invalid_ai_mapping_retried_then_rejected(client,monkeypatch):
     calls=[]
-    async def bad(*a,**k):
+    async def bad(system,user,**k):
+        if 'batch' not in json.loads(user): return {'question_count':20}
         calls.append(1);p=batch();p['questions'][0]['options'][0]['weights'][0]['value']='not-in-db';return p
     monkeypatch.setattr(ollama,'survey_chat_json',bad)
     r=client.post('/api/survey/dynamic/generate',json={'track':'nongamer','answers':quick('nongamer')})
@@ -84,3 +88,8 @@ def test_duplicate_questions_and_boolean_weights_rejected():
     with pytest.raises(ValueError):ds.validate_batch(b,v,[],q)
     b=batch();b['questions'][0]['options'][0]['weights'][0]['score']=True
     with pytest.raises(ValueError):ds.validate_batch(b,v,[],q)
+
+
+@pytest.mark.parametrize('value',[19,31,True,20.0,'25',None])
+def test_invalid_plan_count_rejected(value):
+    with pytest.raises(ValueError):ds.validate_count({'question_count':value})

@@ -70,6 +70,24 @@ async def validation_error(_: Request, exc: RequestValidationError):
     return JSONResponse({"error": "입력한 내용을 다시 확인해 주세요.", "detail": jsonable_encoder(safe)}, status_code=422)
 
 
+# 임시 배포 검증은 정상 서비스 기동을 막지 않고 실제 서버에서 한 번 실행한다.
+@app.on_event("startup")
+async def start_ollama_smoke():
+    if get_settings().ollama_smoke_test:
+        import asyncio
+        from app.services.ollama_smoke import run_smoke
+        app.state.ollama_smoke_task = asyncio.create_task(run_smoke())
+
+
+@app.on_event("shutdown")
+async def stop_ollama_smoke():
+    import asyncio
+    task = getattr(app.state, "ollama_smoke_task", None)
+    if task and not task.done():
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
 app.include_router(system.router)
 app.include_router(account.router)
 app.include_router(games.router)

@@ -93,13 +93,25 @@ async def survey_chat_json(system: str, user: str, max_tokens: int = 2800) -> di
     s = get_settings()
     if not s.ollama_survey_enabled:
         raise RuntimeError("심층 설문 AI가 비활성화되어 있습니다.")
+    return await _survey_request(system,user,max_tokens)
+
+
+async def probe_chat_json(system: str, user: str, max_tokens: int = 2800) -> dict:
+    if not get_settings().ollama_smoke_test:
+        raise RuntimeError('진단 모드가 비활성화되어 있습니다.')
+    return await _survey_request(system,user,max_tokens)
+
+
+async def _survey_request(system: str, user: str, max_tokens: int) -> dict:
+    s = get_settings()
     base, headers = _connection()
     async with _semaphore():
         async with httpx.AsyncClient(timeout=httpx.Timeout(min(max(s.ollama_timeout, 5), 120), connect=10), follow_redirects=False) as client:
             res = await client.post(f'{base}/api/chat', headers=headers, json={
                 'model': s.ollama_model, 'stream': False, 'format': 'json', 'keep_alive': s.ollama_keep_alive,
                 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
-                'options': {'temperature': 0.4, 'num_predict': max_tokens},
+                'think': False,
+                'options': {'temperature': 0.25, 'num_predict': max_tokens, 'num_ctx': max(4096,min(s.ollama_survey_num_ctx,16384))},
             })
             res.raise_for_status()
             payload = res.json()

@@ -79,7 +79,7 @@ class DynamicGenerateIn(BaseModel):
 class DynamicScoreIn(BaseModel):
     model_config = ConfigDict(extra='forbid')
     token: str = Field(min_length=1,max_length=150000,description='서버가 발급한 서명된 심층 설문')
-    answers: dict[str,list[str]] = Field(min_length=28,max_length=28,description='심층 28문항의 선택지 ID 목록')
+    answers: dict[str,list[str]] = Field(min_length=20,max_length=30,description='AI가 생성한 20~30문항의 선택지 ID 목록')
 
 
 # 단일 로컬 모델 과부하 방지. Render 단일 프로세스에 한정된 잠금.
