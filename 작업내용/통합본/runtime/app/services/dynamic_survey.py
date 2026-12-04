@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 import hashlib
 import hmac
 import json
+import logging
 import re
 from uuid import uuid4
 
@@ -13,6 +14,8 @@ from app import session_cookie, survey_v3
 from app.auth import session_secret
 from app.services import ollama, recommender
 from app.services.catalog_refresh import price
+
+log = logging.getLogger(__name__)
 
 MIN_QUESTIONS = 20
 MAX_QUESTIONS = 30
@@ -129,9 +132,9 @@ def prompt(track, quick, vocab, previous, request, batch, total, count, correcti
         'rules':[f'이번 배치에는 새로운 질문 {count}개만 생성한다. 전체 목표는 {total}문항이다.',
                  '첫 7문항을 다시 묻지 말고 응답을 구체화한다. 이전 배치와 다른 주제를 선택한다.',
                  '게이머는 구체적인 게임 경험, 비게이머는 쉽게 이해할 수 있는 상황으로 질문한다.',
-                 '선택지 3~5개, max 1 또는 2. 선택지마다 실제 비교할 field/value/score를 최대 3개 제공한다.',
+                 '선택지는 가급적 3개, max는 가급적 1. 각 선택지는 1~2개 비교 항목을 연결한다. 중립 선택지만 weights를 비울 수 있다.',
                  'field는 axis, genre, tag, price 중 하나, value는 allowed_values에 있는 값 그대로. score는 -3,-2,-1,1,2,3 중 하나.',
-                 '양수는 선호, 음수는 비선호. 의미에 맞게 구분하고 모르면 빈 weights(중립) 한 개만 허용한다.',
+                 '양수는 선호, 음수는 비선호. 같은 질문의 서로 다른 선택지는 서로 다른 가중치 조합이어야 한다. 빈 weights는 질문당 최대 1개. 최소 2개 선택지는 가중치를 갖는다.',
                  '기기와 불호 등 이미 확정한 제한을 임의로 변경하지 않는다. 게임 제목을 직접 추천하지 않는다.',
                  '가격 조건 free=무료, under_20000=2만원 미만, 20000_to_50000=2~5만원, over_50000=5만원 초과.'],
         'output_schema':{'questions':[{'title':'새 질문','topic':'고유 측정 주제','max':1,'options':[{'label':'선택지','weights':[{'field':'axis','value':'comfort','score':3}]}]}]}},ensure_ascii=False)
@@ -157,6 +160,16 @@ def count_prompt(track, quick, vocab, request):
         'output_schema':{'question_count':'20~30 사이 정수'}},ensure_ascii=False)
 
 
+def validation_reason(exc):
+    # 모델 원문이나 사용자의 답변을 기록하지 않는다.
+    safe = {'배치 문항 수 오류','문항 형식 오류','문장 길이 또는 형식 오류',
+            '중복 질문 또는 측정 주제','선택지 개수 또는 최대 선택 수 오류','선택지 형식 오류',
+            '중복 선택지','가중치 매핑 수 오류','가중치 형식 오류',
+            '허용되지 않는 비교 항목 또는 점수','선택지별 가중치가 구분되지 않음',
+            '유효한 비교 선택지가 부족함','AI 출력 토큰 한도 초과'}
+    return str(exc) if str(exc) in safe else 'JSON 구조 오류'
+
+
 async def generate(track, quick, vocab, request, timeout, *, chat=None, progress=None):
     chat = chat or ollama.survey_chat_json
     async def run_batches():
@@ -173,17 +186,31 @@ async def generate(track, quick, vocab, request, timeout, *, chat=None, progress
         batch = 0
         while len(questions) < total:
             batch += 1
-            count = min(BATCH_SIZE, total-len(questions))
+            end = min(len(questions)+BATCH_SIZE,total)
             correction = ''
-            for attempt in range(2):
+            for attempt in range(4):
+                count = end-len(questions)
                 try:
                     payload = await chat(SYSTEM, prompt(track,quick,vocab,questions,request,batch,total,count,correction),max_tokens=2600)
-                    questions.extend(validate_batch(payload,vocab,questions,quick,count))
-                    break
+                    raw = payload.get('questions')
+                    if not isinstance(raw,list):
+                        raise ValueError('배치 문항 수 오류')
+                    errors = []
+                    for item in raw:
+                        if len(questions) >= end:
+                            break
+                        try:
+                            questions.extend(validate_batch({'questions':[item]},vocab,questions,quick,1))
+                        except (ValueError, KeyError, TypeError) as exc:
+                            errors.append(validation_reason(exc))
+                    if len(questions) == end:
+                        break
+                    correction = '이미 채택된 문항은 반복하지 말고 누락된 문항만 생성한다. 수정할 점: '+', '.join(sorted(set(errors)) or ['정확한 문항 수'])
                 except (ValueError, KeyError, TypeError) as exc:
-                    correction = '이전 출력이 스키마 검증에 실패했습니다. 정확한 문항 수, 중복, 허용된 가중치와 선택지 형식을 확인하세요.'
-                    if attempt == 1:
-                        raise ValueError(f'AI 문항 생성 실패: 배치 {batch}') from exc
+                    correction = '출력 형식을 수정한다: '+validation_reason(exc)
+                log.info('dynamic survey batch=%s accepted=%s remaining=%s retry=%s',batch,len(questions),end-len(questions),attempt+1)
+            if len(questions) != end:
+                raise ValueError(f'AI 문항 생성 실패: 배치 {batch}')
             if progress:
                 progress('batch', total, len(questions))
         return questions

@@ -60,10 +60,12 @@ def test_invalid_ai_mapping_retried_then_rejected(client,monkeypatch):
     calls=[]
     async def bad(system,user,**k):
         if 'batch' not in json.loads(user): return {'question_count':20}
-        calls.append(1);p=batch();p['questions'][0]['options'][0]['weights'][0]['value']='not-in-db';return p
+        calls.append(1);p=batch();
+        for q in p['questions']: q['options'][0]['weights'][0]['value']='not-in-db'
+        return p
     monkeypatch.setattr(ollama,'survey_chat_json',bad)
     r=client.post('/api/survey/dynamic/generate',json={'track':'nongamer','answers':quick('nongamer')})
-    assert r.status_code==503 and len(calls)==2
+    assert r.status_code==503 and len(calls)==4
 
 
 def test_quick_answers_invalid_and_disabled(client,monkeypatch):
@@ -93,3 +95,24 @@ def test_duplicate_questions_and_boolean_weights_rejected():
 @pytest.mark.parametrize('value',[19,31,True,20.0,'25',None])
 def test_invalid_plan_count_rejected(value):
     with pytest.raises(ValueError):ds.validate_count({'question_count':value})
+
+
+def test_partial_batch_retries_only_missing_questions(client,monkeypatch):
+    calls=[]
+    async def fake(system,user,**kwargs):
+        p=json.loads(user)
+        if 'batch' not in p: return {'question_count':21}
+        calls.append(p['batch_questions'])
+        n=len(p['previous_topics'])
+        out=batch(1,p['batch_questions'])
+        for i,q in enumerate(out['questions'],n+1):
+            q['title']=f'새로운 플레이 경험의 세부 질문 {i}'
+            q['topic']=f'고유 세부 취향 {i}'
+        if len(calls)==1:
+            out['questions'][-1]['options'][0]['weights'][0]['value']='not-in-db'
+        return out
+    monkeypatch.setattr(ollama,'survey_chat_json',fake)
+    r=client.post('/api/survey/dynamic/generate',json={'track':'gamer','answers':quick()})
+    assert r.status_code==200,r.text
+    assert len(r.json()['questions'])==21
+    assert calls[:2]==[5,1]
