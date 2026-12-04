@@ -5,7 +5,7 @@ RUN npm ci
 COPY 작업내용/통합본/runtime/frontend/ ./
 COPY 작업내용/통합본/runtime/data/survey_v3.json /build/data/survey_v3.json
 ENV VITE_API_ENABLED=true VITE_API_BASE_URL=""
-RUN npm run build
+RUN npm test && npm run build
 
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
@@ -15,4 +15,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY 작업내용/통합본/runtime/ ./
 COPY 작업내용/통합본/RecomEngine3/quick_survey/ /opt/recomengine/RecomEngine3/quick_survey/
 COPY --from=frontend /build/frontend/dist ./frontend/dist
+RUN USE_MOCK_DB=true python -m pytest -q tests/test_dynamic_survey.py tests/test_ollama_connection.py
 CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]

@@ -61,7 +61,7 @@ def price_bucket(game):
 def vocabulary(games):
     result = {'axis': list(recommender.AXES)}
     for key, col, limit in [('genre', 'genres', 35), ('tag', 'tags', 90)]:
-        counts = Counter(x for g in games for x in (traits(g)['canonicalGenres'] if key=='genre' else traits(g)['traits']) if 0 < len(x) <= 80)
+        counts = Counter(x for g in games for x in (traits(g)['canonicalGenres'] if key=='genre' else traits(g)['traits']) if 0 < len(x) <= 80 and x not in {'steam achievements','steam cloud','steam trading cards','family sharing','steam leaderboards','in-app purchases','steam workshop'})
         result[key] = [x for x, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]]
     observed = {price_bucket(g) for g in games}
     result['price'] = [x for x in PRICE_BUCKETS if x in observed]

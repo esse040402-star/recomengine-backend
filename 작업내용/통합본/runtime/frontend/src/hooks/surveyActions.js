@@ -9,9 +9,10 @@ export function surveyActions(c) {
     return {
         'track': ({ value }) => start('quick', true, value), 'profile-track': ({ value }) => { c.closeDialog(); start('preference', true, value); },
         'start': ({ kind }) => start(kind), 'resume': ({ kind }) => c.goto('survey/' + kind),
-        'answer': ({ kind, id }) => { const d = c.state.drafts[kind], q = c.questions(kind)[d.index]; patch({ drafts: { ...c.state.drafts, [kind]: { ...d, answers: chooseOption(q, d.answers, id) } } }); },
-        'previous': ({ kind }) => { const d = c.state.drafts[kind]; patch({ drafts: { ...c.state.drafts, [kind]: { ...d, index: Math.max(0, d.index - 1) } } }); c.setUI({ surveyDirection: -1 }); },
+        'answer': ({ kind, id }) => { if(kind==='deep'&&c.aiBusyRef.current)return; const d = c.state.drafts[kind], q = c.questions(kind)[d.index]; patch({ drafts: { ...c.state.drafts, [kind]: { ...d, answers: chooseOption(q, d.answers, id) } } }); },
+        'previous': ({ kind }) => { if(kind==='deep'&&c.aiBusyRef.current)return; const d = c.state.drafts[kind]; patch({ drafts: { ...c.state.drafts, [kind]: { ...d, index: Math.max(0, d.index - 1) } } }); c.setUI({ surveyDirection: -1 }); },
         'next': async ({ kind }) => {
+            if(kind==='deep'&&c.aiBusyRef.current)return;
             const d = c.state.drafts[kind];
             const qs = c.questions(kind);
 
@@ -65,14 +66,14 @@ export function surveyActions(c) {
                 ...current,
                 [kind]: completedSurvey,
                 drafts,
-                filters: {},
+                filters: kind==='deep' ? current.filters : {},
                 bannerDismissed: false,
             };
 
             patch({
                 [kind]: completedSurvey,
                 drafts,
-                filters: {},
+                filters: kind==='deep' ? current.filters : {},
                 bannerDismissed: false,
             });
 
@@ -96,7 +97,7 @@ export function surveyActions(c) {
                     c.toast('추천은 표시되었지만 서버 저장에 실패했어요. 다시 확인이 필요합니다.');
                 });
         },
-        'pause': () => { c.goto('home'); c.toast('답변을 저장했어요. 이어서 진행할 수 있습니다.'); },
+        'pause': () => { if(c.generationBusy)return; c.goto('home'); c.toast('답변을 저장했어요. 이어서 진행할 수 있습니다.'); },
         'retake': ({ kind }) => c.showDialog('retake', { kind }),
         'confirm-retake': ({ kind }) => { c.closeDialog(); if (kind === 'deep') { const drafts = { ...c.state.drafts }; delete drafts.deep; patch({ drafts }); c.goto('deep-intro'); } else start(kind, true); },
         'generate': async () => {
