@@ -215,7 +215,7 @@ def test_chat_gate_does_not_leak_invalid_or_duplicate_repair_results():
     actual,cards=asyncio.run(gn.verify_recommendations('1. **Elden Ring**\n기존 설명.\n2. **Unknown**\n설명.','게임 2개 추천',[],games,repair))
     assert [c['game']['steam_app_id'] for c in cards]==[1245620]
     assert 'Unknown' not in actual and 'Metro Exodus' not in actual
-    assert '1개' in actual
+    assert '현재 DB' not in actual
 
 def test_database_only_catalog_never_certifies_snapshot_only_rows_or_images(monkeypatch):
     from app.services import gemma_natural as gn
@@ -233,3 +233,61 @@ def test_chat_gate_general_advice_is_not_a_game_recommendation():
     assert not gn.is_recommendation('엘든 링 무기 추천')
     assert gn.is_recommendation('평가 좋은 오픈월드 게임 5개 추천해줘')
     assert gn.is_recommendation('지금 게임은 빼고 다른 5개',[{'role':'user','content':'게임 추천해줘'}])
+
+
+def _tagged_game(title,app,tags,genres=("Action",)):
+    return {**_verified_game(title,app),"tags":list(tags),"genres":list(genres),"platforms":["PC"]}
+
+def test_chat_fallback_fills_five_tps_without_unrelated_fps_or_action_games():
+    from app.services import gemma_natural as gn
+    games=[_tagged_game(f'TPS {i}',i,['Third Person','Shooter','Co-op']) for i in range(1,6)]
+    games += [_tagged_game('FPS only',10,['First Person','Shooter']),
+              _tagged_game('Sword action',11,['Third Person','Melee']),
+              _tagged_game('Unrelated',12,['Puzzle'],('Puzzle',))]
+    async def repair(messages):
+        return '1. **FPS only**\n설명.\n2. **Sword action**\n설명.'
+    reply='1. **TPS 1**\n원래 추천 이유.\n2. **Missing**\n설명.'
+    actual,cards=asyncio.run(gn.verify_recommendations(reply,'3인칭 총게임 5개만 추천해줘',[],games,repair))
+    assert len(cards)==5
+    assert {c['game']['steam_app_id'] for c in cards}==set(range(1,6))
+    assert '원래 추천 이유.' in actual and '현재 DB' not in actual
+    assert 'FPS only' not in actual and 'Sword action' not in actual
+    assert all(c['after_line']<len(actual.splitlines()) for c in cards)
+
+def test_chat_fallback_never_pads_unrelated_games_when_no_close_match():
+    from app.services import gemma_natural as gn
+    games=[_tagged_game('FPS only',10,['First Person','Shooter']),_tagged_game('Sword action',11,['Third Person','Melee'])]
+    async def repair(messages):
+        return '1. **FPS only**\n설명.'
+    actual,cards=asyncio.run(gn.verify_recommendations('1. **Missing**\n설명.','3인칭 총게임 5개 추천',[],games,repair))
+    assert cards==[] and '현재 DB' not in actual and 'FPS only' not in actual
+
+def test_chat_fallback_prefers_specific_shared_features_over_generic_action():
+    from app.services import gemma_natural as gn
+    games=[_tagged_game('Original',1,['Open World','Stealth','Story Rich']),
+           _tagged_game('Close',2,['Open World','Stealth','Story Rich']),
+           _tagged_game('Generic',3,['Multiplayer']),
+           _tagged_game('Less close',4,['Open World'])]
+    async def repair(messages):
+        raise TimeoutError()
+    reply='1. **Original**\n원본 설명.\n2. **Missing**\n설명.'
+    actual,cards=asyncio.run(gn.verify_recommendations(reply,'게임 2개 추천',[],games,repair))
+    assert [c['game']['steam_app_id'] for c in cards]==[1,2]
+    assert '현재 DB' not in actual
+
+def test_chat_fallback_inherits_tps_and_excludes_previous_titles():
+    from app.services import gemma_natural as gn
+    games=[_tagged_game('Previous',1,['Third Person Shooter']),_tagged_game('New',2,['Third Person Shooter']),_tagged_game('FPS',3,['FPS'])]
+    history=[{'role':'user','content':'3인칭 총게임 추천해줘'},{'role':'assistant','content':'1. **Previous**\n설명.'},{'role':'user','content':'다른 1개 추천해줘'}]
+    async def repair(messages):
+        return '1. **Previous**\n설명.'
+    actual,cards=asyncio.run(gn.verify_recommendations('1. **Missing**\n설명.','다른 1개 추천해줘',history,games,repair))
+    assert [c['game']['steam_app_id'] for c in cards]==[2]
+
+def test_chat_fallback_can_fill_explicit_request_without_parseable_first_reply():
+    from app.services import gemma_natural as gn
+    games=[_tagged_game('TPS A',1,['Third Person Shooter']),_tagged_game('TPS B',2,['Third Person','Shooter'])]
+    async def repair(messages):
+        raise TimeoutError()
+    actual,cards=asyncio.run(gn.verify_recommendations('추천을 찾고 있어요.','3인칭 총게임 2개 추천',[],games,repair))
+    assert len(cards)==2

@@ -267,7 +267,7 @@ async def free_conversation(body: ChatRecommendationIn):
     entries = []
     try:
         entries = gemma_natural.extract_entries(reply, body.message)
-        if entries and gemma_natural.is_recommendation(body.message, body.history):
+        if (entries or gemma_natural._REQUESTED.search(body.message)) and gemma_natural.is_recommendation(body.message, body.history):
             games = await gemma_natural.load_chat_catalog(database_only=True)
             # Keep the existing 150s client deadline; a second model call is conditional and bounded.
             remaining = min(45, max(0, 140-(asyncio.get_running_loop().time()-started)))

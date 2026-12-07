@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from app.config import get_settings
-from app.services import aliases, ai_features, external_games, igdb, steam, games_repo
+from app.services import aliases, ai_features, external_games, igdb, steam, games_repo, catalog_traits
+from datetime import date
 
 # Recognise ordinary Markdown headings/lists without requiring JSON or a fixed response template.
 _LIST = re.compile(r"^\s*(?:#{1,6}\s*)?(?:(?:\d{1,2}[.)]|[-*+])\s+)?(.+?)\s*$")
@@ -100,14 +101,14 @@ def app_id(game):
 # The shipped team catalog supplies alternate names for the same Steam AppID.
 ROOT = Path(__file__).resolve().parents[2]
 CHAT_COLUMNS = (
-    "id,title,genres,tags,platforms,release_date,price_info,cover_url,steam_app_id,"
+    "id,title,genres,tags,platforms,release_date,playtime_hours,price_info,cover_url,steam_app_id,"
     "steam_name:source_data->team_export->>steam_name,"
     "steam_name_ko:source_data->team_export->>steam_name_ko,"
     "igdb_name:source_data->team_export->>igdb_name,"
     "refresh_steam_name:source_data->steam_refresh->>name,"
     "refresh_igdb_name:source_data->igdb_refresh->>name"
 )
-CHAT_BASIC_COLUMNS = "id,title,genres,tags,platforms,release_date,price_info,cover_url,steam_app_id"
+CHAT_BASIC_COLUMNS = "id,title,genres,tags,platforms,release_date,playtime_hours,price_info,cover_url,steam_app_id"
 NAME_FIELDS = ("title","name","steam_name","steam_name_ko","igdb_name","refresh_steam_name","refresh_igdb_name")
 ROMAN = {"ii":"2","iii":"3","iv":"4","v":"5","vi":"6","vii":"7","viii":"8","ix":"9","x":"10"}
 
@@ -452,11 +453,187 @@ def replacement_prompt(messages, rows, used, excluded, missing):
     return system+recent+[{"role":"user","content":prompt}]
 
 
+
+# Fallback only: explicit genre/camera requirements are AND conditions, not
+# interchangeable scores. Generic Action/Multiplayer alone cannot satisfy TPS.
+_FEATURES = [
+    ("3인칭",r"3\s*인칭|삼인칭|third[\s-]*person|\btps\b",{"third person","third person shooter","third person perspective","third-person shooter"}),
+    ("1인칭",r"1\s*인칭|일인칭|first[\s-]*person|\bfps\b",{"first person","first person shooter","first person perspective","fps"}),
+    ("슈팅",r"총\s*(?:게임|쏘|격)|슈팅|총격|shoot(?:er|ing)|\bfps\b|\btps\b",{"shooter","shooting","third person shooter","third-person shooter","first person shooter","fps","tps","tactical shooter","hero shooter","looter shooter","shoot 'em up","twin stick shooter"}),
+    ("오픈월드",r"오픈\s*월드|open[\s-]*world",{"open world","open world survival craft"}),
+    ("공포",r"공포|호러|horror",{"horror","survival horror","psychological horror"}),
+    ("생존",r"생존|서바이벌|survival",{"survival","survival horror","open world survival craft"}),
+    ("RPG",r"\brpg\b|롤플레잉|롤\s*플레잉",{"rpg","role-playing (rpg)","action rpg","jrpg","crpg","turn-based rpg"}),
+    ("퍼즐",r"퍼즐|puzzle",{"puzzle","puzzle platformer"}),
+    ("전략",r"전략|strategy|\brts\b",{"strategy","real time strategy","rts","turn-based strategy","tactical"}),
+    ("레이싱",r"레이싱|경주|racing",{"racing","driving"}),
+    ("로그라이크",r"로그라(?:이크|이트)|rogue[\s-]*li(?:ke|te)",{"roguelike","roguelite","action roguelike"}),
+    ("협동",r"협동|코옵|co[\s-]*op|친구랑|친구와",{"co-op","online co-op","local co-op","campaigncoop","onlinecoop"}),
+    ("싱글플레이",r"싱글|혼자|single[\s-]*player",{"singleplayer"}),
+    ("멀티플레이",r"멀티|multiplayer",{"multiplayer","co-op","pvp"}),
+    ("턴제",r"턴제|turn[\s-]*based",{"turn-based","turn-based strategy","turn-based combat","turn-based rpg"}),
+    ("스토리",r"스토리|서사|story[\s-]*rich",{"story rich","narrative","story driven"}),
+    ("소울라이크",r"소울라이크|souls[\s-]*like",{"soulslike"}),
+    ("시뮬레이션",r"시뮬레이션|simulation",{"simulation","simulator"}),
+    ("액션",r"액션|\baction\b",{"action","action-adventure","action rpg"}),
+    ("무료",r"무료|free[\s-]*to[\s-]*play",{"free to play"}),
+    ("2D",r"\b2d\b|횡스크롤",{"2d","side-scroller"}),
+    ("탑다운",r"탑다운|탑\s*뷰|top[\s-]*down|isometric",{"top-down","isometric"}),
+]
+_GENERIC = {"action","adventure","indie","casual","singleplayer","multiplayer","atmospheric","3d","steam achievements","steam cloud","full controller support","family sharing","in-app purchases","partial controller support","steam trading cards","remote play together"}
+def feature_token(value):
+    raw=re.sub(r"[\s_-]+"," ",str(value).strip().casefold())
+    return catalog_traits.canonical(raw)
+
+def features(game):
+    vals=list(game.get("genres") or [])+list(game.get("tags") or [])
+    out={feature_token(v) for v in vals if isinstance(v,str)}
+    # Expand compound metadata, never infer camera from the generic action genre.
+    if out & {"third person shooter","third person perspective","tps"}:
+        out.add("third person")
+    if out & {"first person shooter","first person perspective","fps"}:
+        out.add("first person")
+    if out & {"third person shooter","first person shooter","fps","tps","tactical shooter","hero shooter","looter shooter","twin stick shooter"}:
+        out.add("shooter")
+    if out & {"online co op","local co op","co op","co operative"}:
+        out.add("co-op")
+    if out & {"turn based strategy","turn based combat","turn based rpg","turn based"}:
+        out.add("turn-based")
+    if out & {"free to play"}:
+        out.add("free to play")
+    return out
+
+def query_requirements(text):
+    required, forbidden = [], []
+    for label,pattern,values in _FEATURES:
+        matches=list(re.finditer(pattern,text,re.I))
+        if not matches:
+            continue
+        neg=any(re.match(r"\s*(?:게임)?\s*(?:은|는|을|를|이|가)?\s*(?:제외|빼|말고|싫|아닌|아니)",text[m.end():]) for m in matches)
+        group=(label,{feature_token(v) for v in values}|values)
+        (forbidden if neg else required).append(group)
+    # FPS/TPS are distinct and explicit. If the user requests both, either camera
+    # is acceptable; still require shooting.
+    camera=[g for g in required if g[0] in {"1인칭","3인칭"}]
+    if len(camera)==2:
+        required=[g for g in required if g not in camera]+[("1·3인칭",camera[0][1]|camera[1][1])]
+    return required,forbidden
+
+def fallback_context(message,messages,games):
+    required,forbidden=query_requirements(message)
+    # Inherit constraints only for an explicit continuation; new standalone requests
+    # do not pick up an obsolete genre.
+    if _FOLLOWUP.search(message):
+        prior=next((m["content"] for m in reversed(messages[:-1]) if m.get("role")=="user" and _REC.search(m.get("content",""))),"")
+        prev_req,prev_no=query_requirements(prior)
+        if not required:
+            required=prev_req
+        forbidden+=prev_no
+    intent=ai_features.rule_intent(message,ai_features.vocabulary(games),games)
+    blocked=set()
+    if _FOLLOWUP.search(message):
+        previous=next((m.get("content","") for m in reversed(messages[:-1]) if m.get("role")=="assistant"),"")
+        if re.search(r"제외|빼|말고|추가|다른|더|another",message,re.I):
+            index=TitleIndex(games)
+            for e in recommendation_entries(previous,"게임 추천"):
+                g=index.choose(e["title"])
+                if g:
+                    blocked.add(app_id(g))
+    for game in games:
+        if any(len(key(n))>=3 and re.search(re.escape(n)+r"\s*(?:은|는|을|를)?\s*(?:빼|제외|말고|이미|했)",message,re.I) for n in game_names(game)):
+            blocked.add(app_id(game))
+    refs=[]
+    if re.search(r"비슷|같은|같이|유사|like\b",message,re.I):
+        index=TitleIndex(games)
+        for name in intent["liked_games"]:
+            row=index.choose(name)
+            if row:
+                refs.append(row)
+                blocked.add(app_id(row))
+    return required,forbidden,intent,blocked,refs
+
+def meets_request(game,context):
+    required,forbidden,intent,blocked,_=context
+    toks=features(game)
+    if app_id(game) in blocked or any(not (toks&group) for _,group in required) or any(toks&group for _,group in forbidden):
+        return False
+    platform=ai_features.platform_keys(game.get("platforms"))
+    if intent.get("platforms") and not platform.intersection(intent["platforms"]):
+        return False
+    if intent.get("exclude_platforms") and not (platform-set(intent["exclude_platforms"])):
+        return False
+    if intent.get("max_hours") and (not game.get("playtime_hours") or game["playtime_hours"]>intent["max_hours"]):
+        return False
+    if intent.get("prefer",{}).get("avoid_difficult") and toks&{"difficult","soulslike","hard","challenging"}:
+        return False
+    try:
+        if game.get("release_date") and date.fromisoformat(game["release_date"])>date.today():
+            return False
+    except (ValueError,TypeError):
+        pass
+    return True
+
+def fallback_slots(slots,rows,message,messages,original_reply,context):
+    required,forbidden,intent,blocked,refs=context
+    anchors=refs+[slot[1] for slot in slots if slot]
+    # Missing titles may still have real metadata (e.g. a row lacking its image).
+    all_index=TitleIndex(rows)
+    for entry in recommendation_entries(original_reply,message):
+        row=all_index.choose(entry["title"])
+        if row and row not in anchors:
+            anchors.append(row)
+    taken={app_id(slot[1]) for slot in slots if slot}|blocked
+    hints={feature_token(t) for t in intent.get("tags",[])+intent.get("genres",[])}
+    # Model descriptions are only a relevance hint; DB metadata is the evidence.
+    described,_=query_requirements(original_reply)
+    described_tokens=set().union(*(g for _,g in described)) if described else set()
+    ranking=[]
+    for game in rows:
+        if not eligible_game(game) or app_id(game) in taken or not meets_request(game,context):
+            continue
+        toks=features(game)
+        distinct=toks-_GENERIC
+        best=0.0
+        overlap=set()
+        for anchor in anchors:
+            shared=distinct&(features(anchor)-_GENERIC)
+            sim=ai_features.similarity(game,anchor)
+            score=sim*100+min(5,len(shared))*7
+            if score>best:
+                best,overlap=score,shared
+        hint_hits=distinct&(hints|described_tokens)
+        # Never fill with only a ubiquitous genre or generic platform label.
+        if not required and not (overlap or hint_hits):
+            continue
+        if not required and best<12 and not hint_hits:
+            continue
+        score=100*len(required)+best+12*len(hint_hits)
+        labels=[label for label,_ in required]
+        reason=labels or sorted(overlap or hint_hits)[:3]
+        if not reason:
+            continue
+        ranking.append((score,game,reason))
+    ranking.sort(key=lambda x:(-x[0],key(x[1]["title"]),app_id(x[1])))
+    choices=iter(ranking)
+    for i,slot in enumerate(slots):
+        if slot:
+            continue
+        for _,game,reason in choices:
+            if app_id(game) in taken:
+                continue
+            taken.add(app_id(game))
+            title=game["title"]
+            # No invented narrative or ratings: state the confirmed matching features.
+            explanation=" · ".join(reason[:4])+" 요소를 갖춘 게임으로, 요청하신 플레이 방식과 가까운 선택지예요."
+            slots[i]=({"title":title},game,[title,explanation])
+            break
+    return slots
+
 def render_verified(slots, target):
     sections=[slot for slot in slots if slot]
     if not sections:
-        return "현재 등록된 게임 중 조건에 맞고 이미지까지 확인된 게임을 찾지 못했어요. 조건을 조금 바꿔 다시 요청해 주세요.",[]
-    lines=["요청하신 조건을 바탕으로 현재 게임 정보와 이미지가 등록된 게임을 추천해 드릴게요.",""]
+        return "요청하신 조건에 맞는 게임을 찾기 어려워요. 선호하는 장르나 플레이 방식을 조금 넓혀 볼까요?",[]
+    lines=["요청하신 조건에 맞는 게임을 추천해 드릴게요.",""]
     cards=[]
     for i,(entry,row,block) in enumerate(sections,1):
         heading=re.sub(r"^\s*(?:#{1,6}\s*)?(?:\*\*)?\d{1,2}[.)]\s*","",block[0]).strip()
@@ -465,14 +642,12 @@ def render_verified(slots, target):
         lines.extend(block[1:])
         cards.append(card_for({**entry,"after_line":len(lines)-1},row))
         lines.append("")
-    if len(sections)<target:
-        lines.append(f"현재 DB에서 확인된 게임은 {len(sections)}개입니다. 나머지는 확인되지 않아 제외했어요.")
     return "\n".join(lines).rstrip(),cards
 
 
 async def verify_recommendations(reply, message, messages, games, retry, *, timeout=45):
     entries=recommendation_entries(reply,message)
-    if not entries:
+    if not entries and not _REQUESTED.search(message):
         return reply,[]
     index=TitleIndex([g for g in games if eligible_game(g)])
     used=set()
@@ -480,20 +655,24 @@ async def verify_recommendations(reply, message, messages, games, retry, *, time
     request_count=_REQUESTED.search(message)
     target=min(12,max(1,int(request_count.group(1)))) if request_count else len(slots)
     # Leave the original answer byte-for-byte unchanged when everything is valid.
-    if all(slots) and len(slots)==target:
+    if slots and all(slots) and len(slots)==target:
         return reply,[card_for(entry,row) for entry,row,_ in slots]
     slots=slots[:target]
     used={app_id(slot[1]) for slot in slots if slot}
     slots.extend([None]*max(0,target-len(slots)))
     missing=sum(slot is None for slot in slots)
+    context=fallback_context(message,messages,games)
     if missing and timeout>0:
         excluded=[e["title"] for e in entries]
         try:
-            repair=await asyncio.wait_for(retry(replacement_prompt(messages,list(index.by_app.values()),used,excluded,missing)),timeout=timeout)
-            candidates=verified_sections(repair,recommendation_entries(repair,"게임 추천"),index,used)
-            replacements=iter(slot for slot in candidates if slot and key(slot[0]["title"]) not in {key(t) for t in excluded})
+            candidates_pool=[g for g in index.by_app.values() if meets_request(g,context)]
+            repair=await asyncio.wait_for(retry(replacement_prompt(messages,candidates_pool,used,excluded,missing)),timeout=timeout)
+            candidates=verified_sections(repair,recommendation_entries(repair,"게임 추천"),index,set(used))
+            replacements=iter(slot for slot in candidates if slot and meets_request(slot[1],context) and key(slot[0]["title"]) not in {key(t) for t in excluded})
             slots=[slot if slot else next(replacements,None) for slot in slots]
         except Exception:
             # Never leak invalid recommendations or fail the valid part of the answer.
             pass
+    if any(slot is None for slot in slots):
+        slots=fallback_slots(slots,games,message,messages,reply,context)
     return render_verified(slots,target)
