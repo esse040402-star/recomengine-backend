@@ -1,3 +1,4 @@
+import { isExcluded, sentimentWeight } from './feedbackService.js';
 import SURVEY from '../../../data/survey_v3.json';
 import CATALOG from '../data/generated/catalog.json';
 'use strict';
@@ -107,7 +108,7 @@ function explainGame(r,g){
  for(const axis of [...r.top].sort((a,b)=>g.axes[b]-g.axes[a])){if(!r.coverage[axis]||r.axes[axis]<60||g.axes[axis]<65)continue;const line=['직접 조작하고 도전하는 재미를 고르신 답변에 맞아요.','전략과 문제 해결을 즐기는 취향을 반영한 게임이에요.','탐험과 발견을 좋아한 답변에 맞춰 골랐어요.','이야기와 분위기를 중시한 답변에 맞는 몰입형 게임이에요.','여유롭게 나만의 시간을 보내는 취향에 가까워요.','기록과 실력을 겨루며 성취하는 취향에 가까워요.'][axis];const e=[...r.evidence].reverse().find(e=>e.axes?.includes(axis));items.push({label:AXES[axis],detail:line,answer:e?.answer||null});}
  const specific=items.filter(m=>AXES.includes(m.label)),conditions=items.filter(m=>!AXES.includes(m.label));return [...specific,...conditions].slice(0,3);
 }
-function feedbackWeight(g,feedback={}){let delta=0;for(const [id,f] of Object.entries(feedback)){const source=(dbGames??CATALOG).find(x=>x.id===id);if(!source)continue;const axisSimilarity=Math.max(0,1-g.axes.reduce((sum,v,i)=>sum+Math.abs(v-source.axes[i]),0)/600);const union=new Set([...g.genres,...source.genres]);const genreSimilarity=g.genres.filter(x=>source.genres.includes(x)).length/Math.max(1,union.size);const similarity=id===g.id?1:Math.max(0,(axisSimilarity*.65+genreSimilarity*.35-.60)/.40);const weight=({liked:14,disliked:-20,uninterested:-13})[f.sentiment]||0;delta+=(weight+(f.played?-2:0))*similarity;}return Math.max(-30,Math.min(22,delta));}
+function feedbackWeight(g,feedback={}){let delta=0;for(const [id,f] of Object.entries(feedback)){const source=(dbGames??CATALOG).find(x=>x.id===id);if(!source)continue;const axisSimilarity=Math.max(0,1-g.axes.reduce((sum,v,i)=>sum+Math.abs(v-source.axes[i]),0)/600);const union=new Set([...g.genres,...source.genres]);const genreSimilarity=g.genres.filter(x=>source.genres.includes(x)).length/Math.max(1,union.size);const similarity=id===g.id?1:Math.max(0,(axisSimilarity*.65+genreSimilarity*.35-.60)/.40);const weight=sentimentWeight(f);delta+=weight*similarity;}return Math.max(-30,Math.min(22,delta));}
 function supportsPcOrConsole(g){const platforms=(g.platforms||[]).map(x=>String(x).toLowerCase());return platforms.some(x=>['pc','windows','macos','mac os','linux','playstation','xbox','nintendo','switch','console','umpc'].some(k=>x===k||x.includes(k)));}
 const PURPOSE_AXIS={
  '전투의 손맛':0,'전투 선호':0,'새로운 발견':2,'새로운 세계에 몰입하기':3,'이야기에 몰입하기':3,'성장과 경영':4,'성장과 성취':5,'전투 외 콘텐츠':4,
@@ -142,7 +143,7 @@ const WORLD_TAGS={'판타지':['fantasy','dark fantasy'],'공상 과학':['scien
 function recommend(r){
  const p=r.prefs, observed=r.coverage||r.axes.map(()=>true), purpose=asList(p.purpose);
  const catalog=dbGames??CATALOG;
- return catalog.filter(g=>supportsPcOrConsole(g)&&!g.comingSoon&&(!p.lowSpec||g.lowSpec===true)&&!r.feedback?.[g.id]?.played&&!r.feedback?.[g.id]?.hidden&&(!p.platforms.length||p.platforms.some(x=>g.platforms.includes(x)))&&!p.avoid.some(a=>(g.risks||[]).includes(a)||(g.classification!=='db-derived'&&((a==='monetization'&&!g.riskCoverage?.includes(a))||(g.classification==='steam-derived'&&!g.riskCoverage?.includes(a)))))).map(g=>{
+ return catalog.filter(g=>supportsPcOrConsole(g)&&!g.comingSoon&&(!p.lowSpec||g.lowSpec===true)&&!isExcluded(r.feedback?.[g.id])&&(!p.platforms.length||p.platforms.some(x=>g.platforms.includes(x)))&&!p.avoid.some(a=>(g.risks||[]).includes(a)||(g.classification!=='db-derived'&&((a==='monetization'&&!g.riskCoverage?.includes(a))||(g.classification==='steam-derived'&&!g.riskCoverage?.includes(a)))))).map(g=>{
   const known=g.axisCoverage||g.axes.map(v=>Number.isFinite(v)), tokens=new Set([...(g.traits||[]),...(g.genres||[]),...(g.tags||[])].map(v=>String(v).toLowerCase()));
   let sum=0,mass=0,evidence=0;
   const add=(value,weight,verified=true)=>{sum+=value*weight;mass+=weight;if(verified)evidence+=weight;};

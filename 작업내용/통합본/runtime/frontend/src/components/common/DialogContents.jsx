@@ -1,4 +1,6 @@
 import React from 'react';
+import '../../styles/feedback.css';
+import { feedbackChoice } from '../../services/feedbackService.js';
 import { ActionButton, GameImage, Field, FieldArea, Form, Select, Anchor } from '../../components/common/Elements.jsx';
 export function restartDialog(ctx) {
   return ctx.openDialog('설문을 처음부터 다시 시작할까요?', <div className={"dialog-body reset-summary"}><p>{"첫 7문항부터 새로운 추천을 받을 수 있어요."}</p><div className={"reset-scope"}><strong>{"초기화되는 내용"}</strong><p>{"첫 7문항·AI 맞춤 설문·30문항 프로필의 완료한 답변과 진행 중인 답변, 추천 조건"}</p></div><div className={"reset-retained"}><>{ctx.icon('BookmarkCheck')}{"프로필·찜한 게임·작성한 평가는 유지됩니다."}</></div></div>, <>{ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('설문 초기화하고 시작', 'confirm-restart', 'btn danger')}</>);
@@ -38,10 +40,43 @@ export function retake(ctx, kind) {
   return ctx.openDialog('다시 답하기', <div className={"dialog-body"}><p><>{"새 설문이 끝나면 분석 결과를 다시 계산합니다. 진행 중에는 기존 완료 결과가 유지됩니다."}{ctx.draft(kind) ? ' 저장된 미완료 답변은 새로 시작합니다.' : ''}</></p></div>, <>{ctx.btn('취소', 'close', 'btn ghost')}{ctx.btn('새 설문 시작', 'confirm-retake', 'btn primary', `data-kind="${kind}"`)}</>);
 }
 export function feedbackDialog(ctx, id) {
-  const g = ctx.game(id);
-  if (!g) return;
-  const f = ctx.state.feedback?.[id] || {};
-  return ctx.openDialog('이 게임은 어떠셨나요?', <div className={"dialog-body"}><h3>{ctx.esc(g.title)}</h3><div className={"feedback-options"}>{React.Children.toArray([['uninterested', '관심 없음', '비슷한 게임을 덜 추천해요.'], ['disliked', '재미없음', '비슷한 특징의 추천 가중치를 낮춰요.'], ['liked', '재밌음', '비슷한 특징의 게임을 더 추천해요.'], ['played', '이미 플레이함', '이 게임은 추천에서 빼고, 유사 게임은 조금 덜 추천해요.'], ['hidden', '이 게임 추천 안 함', '이 게임만 추천에서 제외해요.']].map(([v, label, sub], itemIndex) => ctx.btn(<><strong>{label}</strong><span>{sub}</span></>, 'feedback-choice', 'feedback-option', `data-id="${id}" data-value="${v}" aria-pressed="${v === 'played' || v === 'hidden' ? !!f[v] : f.sentiment === v}"`)))}</div><p className={"note"}>{"선택 즉시 이 브라우저의 추천 엔진에 저장됩니다. 로고를 눌러 홈으로 돌아가면 갱신된 추천을 볼 수 있어요. 외부 AI 모델로 전송하거나 학습시키지는 않습니다."}</p></div>, <>{ctx.btn('피드백 취소', 'feedback-clear', 'btn ghost', `data-id="${id}"`)}{ctx.btn('완료', 'close', 'btn primary')}</>);
+  const game = ctx.game(id);
+  if (!game) return null;
+
+  const saved = ctx.state.feedback?.[id] || {};
+  const draft = ctx.dialogDraft || {};
+  const savedChoice = feedbackChoice(saved);
+  const selected = Object.prototype.hasOwnProperty.call(draft, 'choice') ? draft.choice : savedChoice;
+
+  const options = [
+    ['not_fit', '내 취향에 맞지 않아요', '이 게임과 비슷한 게임이 추천 목록에 덜 나타나도록 해요.', '비슷한 게임 추천 낮추기'],
+    ['dislike', '재미없어요', '이 게임의 특징에 대한 선호도를 낮추는 의견이에요.', '게임 특징 선호도 낮추기'],
+    ['like', '재미있어요!', '이 게임의 특징에 대한 선호도를 높이는 의견이에요.', '게임 특징 선호도 높이기'],
+    ['great_fit', '내 취향에 딱 맞아요!', '이 게임과 비슷한 게임을 더 자주 추천하도록 알려줘요.', '비슷한 게임 추천 높이기'],
+    ['exclude', '관심 없는 게임이에요', '다른 게임에는 영향을 주지 않고, 이 게임만 추천에서 제외해요.', '이 게임만 추천 제외']
+  ];
+
+  const choices = React.Children.toArray(options.map(([value, label, description, effect]) =>
+    ctx.btn(
+      <><span className="feedback-option-copy"><strong>{label}</strong><span>{description}</span></span><span className="feedback-option-effect">{effect}</span></>,
+      'feedback-draft-choice',
+      'feedback-option',
+      `data-id="${id}" data-value="${value}" aria-pressed="${selected === value}"`
+    )
+  ));
+
+  return ctx.openDialog('추천도 변경하기',
+    <div className="dialog-body feedback-dialog">
+      <div className="feedback-game-name">
+        <span className="feedback-eyebrow">GAME FEEDBACK</span>
+        <h3>{ctx.esc(game.title)}</h3>
+        <p>어떤 점을 반영하면 좋을지 알려주세요.</p>
+      </div>
+      <div className="feedback-options" role="group" aria-label="게임 추천 피드백">{choices}</div>
+      <p className="feedback-note">같은 게임에서 선택을 바꾸면 이전 피드백을 새 선택으로 교체해 저장합니다.</p>
+    </div>,
+    <>{ctx.btn('선택 취소', 'close', 'btn ghost')}{ctx.btn('저장', 'feedback-save', 'btn primary', `data-id="${id}"`)}</>
+  );
 }
 export function accountDialog(ctx, signup = false) {
   const waiting = signup && ctx.auth.status === "email-confirmation";

@@ -1,11 +1,28 @@
-import { toggleFeedback } from '../services/feedbackService';
+import { toggleFeedback, setFeedbackChoice, feedbackChoice, isPlayed } from '../services/feedbackService';
 export function profileActions(c) {
     const form = id => c.forms.current[id], valid = id => form(id)?.reportValidity(), data = id => new FormData(form(id)); return {
         'mode': ({ value }) => c.patch({ mode: value }), 'dismiss-banner': () => c.patch({ bannerDismissed: true }),
         'save': ({ id }) => { c.dispatch({ type: 'save-game', id }); c.toast(c.state.saved.includes(id) ? '찜한 게임에서 뺐어요.' : '찜한 게임에 담았어요.'); },
-        'game-feedback': ({ id }) => c.showDialog('feedbackDialog', { id }),
-        'feedback-choice': ({ id, value }) => { c.dispatch({ type: 'feedback', id, feedback: toggleFeedback(c.state.feedback[id], value) }); c.toast('취향 피드백을 추천에 반영했어요.'); },
-        'feedback-clear': ({ id }) => { const feedback = { ...c.state.feedback }; delete feedback[id]; c.patch({ feedback }); c.closeDialog(); },
+        'game-feedback': ({ id }) => c.showDialog('feedbackDialog', { id }, { choice: feedbackChoice(c.state.feedback?.[id]) }),
+        'feedback-draft-choice': ({ value }) => c.setUI({ dialogDraft: { ...c.dialogDraft, choice: c.dialogDraft?.choice === value ? null : value } }),
+        'feedback-save': ({ id }) => {
+            const choice = c.dialogDraft?.choice ?? null;
+            const next = setFeedbackChoice(c.state.feedback?.[id], choice);
+            const feedback = { ...c.state.feedback };
+            if (!next.played && !next.hidden && !next.sentiment) delete feedback[id];
+            else feedback[id] = next;
+            c.patch({ feedback }); c.closeDialog();
+            c.toast(choice ? '게임 피드백을 저장했어요.' : '피드백 선택을 해제했어요.');
+        },
+        'played-mark': ({ id }) => {
+            const previous = c.state.feedback?.[id] || {};
+            const next = toggleFeedback(previous, 'played');
+            const feedback = { ...c.state.feedback };
+            if (!next.played && !next.hidden && !next.sentiment) delete feedback[id];
+            else feedback[id] = next;
+            c.patch({ feedback });
+            c.toast(isPlayed(previous) ? '플레이 기록을 해제했어요.' : '이미 플레이한 게임이므로 앞으로 추천에서 제외할게요.');
+        },
         'filters': () => c.showDialog('filtersDialog'),
         'apply-filters': () => { const f = data('filter-form'); c.patch({ filters: { platforms: f.getAll('platforms'), avoid: f.getAll('avoid') } }); c.closeDialog(); },
         'reset-filters': () => { c.patch({ filters: {} }); c.closeDialog(); },
