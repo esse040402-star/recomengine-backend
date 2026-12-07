@@ -158,3 +158,11 @@ def test_chat_catalog_merges_live_localized_names_with_same_app(monkeypatch):
     result=gn.TitleIndex(merged).choose('Metro Exodus')
     assert result['id']=='db-uuid'
     assert result['cover_url']=='https://example.com/metro.jpg'
+
+
+def test_chat_korean_keys_remain_distinct_and_resolve_aliases():
+    from app.services.gemma_natural import key, TitleIndex
+    assert key('한글 게임') != key('다른 게임')
+    index = TitleIndex([{'id':'metro','title':'Metro Exodus','steam_app_id':412020},{'id':'bf5','title':'Battlefield™ V','steam_app_id':1238810}])
+    assert index.choose('메트로 엑소더스')['id']=='metro'
+    assert index.choose('배틀필드 5')['id']=='bf5'
