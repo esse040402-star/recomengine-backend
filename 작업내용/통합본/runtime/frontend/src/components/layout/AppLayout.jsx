@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useView } from '../../state/ViewContext';
 import BrandLogo from './BrandLogo';
 import Modal from '../common/Modal';
+import { handleChatWheel } from '../../utils/chatScroll.js';
 
 export default function AppLayout({ children, emailVerified = false }) {
   const c = useView(),
@@ -62,7 +63,15 @@ export default function AppLayout({ children, emailVerified = false }) {
       busy = false;
 
     const wheel = e => {
-      if (e.ctrlKey || Math.abs(e.deltaY) < 8 || e.target.closest('textarea,select,.guided-question')) return;
+      if (e.ctrlKey) return;
+      // The home snap handler must never turn a chat scroll into page navigation.
+      if (handleChatWheel(e)) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        busy = false;
+        return;
+      }
+      if (e.defaultPrevented || Math.abs(e.deltaY) < 8 || e.target.closest?.('textarea,select,.guided-question')) return;
 
       const hero = main.current?.querySelector('.hero-carousel');
       if (!hero) return;

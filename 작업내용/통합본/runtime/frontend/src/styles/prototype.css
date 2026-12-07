@@ -724,7 +724,7 @@ body:not(.onboarding) .email-verified-layout .header-brand{display:block!importa
 /* Natural chat only: restore left/right conversation bubbles and compact game links. */
 .natural-chat{max-width:100%;width:100%;font-size:15px}
 .natural-chat .chat-thread-head{font-size:12px;color:var(--muted);padding:0 4px 10px}
-.natural-chat-thread{max-height:min(58vh,680px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 8px 12px}
+.natural-chat-thread{max-height:min(58vh,680px);overflow:auto;overscroll-behavior:contain;overscroll-behavior-y:none;scroll-behavior:auto;scrollbar-width:thin;padding:4px 8px 12px}
 .natural-chat-thread .chat-turn{margin:12px 0}
 .natural-chat-thread .chat-user{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);padding:12px 16px;line-height:1.55;max-width:85%}
 .natural-ai-bubble{background:var(--surface);border:1px solid var(--line);border-radius:4px 19px 19px 19px;padding:16px 19px;max-width:94%;line-height:1.65;overflow-wrap:anywhere}
