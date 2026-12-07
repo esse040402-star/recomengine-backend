@@ -16,3 +16,9 @@ test('verified app id is never replaced by a conflicting title',()=>{
   assert.equal(resolveChatCatalogGame({steam_app_id:412020,title:'Battlefield 5'},games)?.id,'metro');
   assert.equal(resolveChatCatalogGame({steam_app_id:999,title:'Battlefield 5'},games),null);
 });
+
+test('non-Latin catalog names are retained',()=>{
+  const games=[{id:'jp',app:1954420,title:'麻雀一番街'},{id:'cn',app:1242700,title:'墲人之境-无人之境'}];
+  assert.equal(resolveChatCatalogGame({title:'麻雀一番街'},games)?.id,'jp');
+  assert.equal(resolveChatCatalogGame({title:'墲人之境-无人之境'},games)?.id,'cn');
+});

@@ -166,3 +166,11 @@ def test_chat_korean_keys_remain_distinct_and_resolve_aliases():
     index = TitleIndex([{'id':'metro','title':'Metro Exodus','steam_app_id':412020},{'id':'bf5','title':'Battlefield™ V','steam_app_id':1238810}])
     assert index.choose('메트로 엑소더스')['id']=='metro'
     assert index.choose('배틀필드 5')['id']=='bf5'
+
+
+def test_chat_title_index_preserves_non_latin_titles():
+    from app.services.gemma_natural import TitleIndex
+    games=[{'id':'jp','title':'麻雀一番街','steam_app_id':1954420},{'id':'cn','title':'墲人之境-无人之境','steam_app_id':1242700}]
+    index=TitleIndex(games)
+    for game in games:
+        assert index.choose(game['title'])['id']==game['id']

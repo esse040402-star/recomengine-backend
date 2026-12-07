@@ -71,7 +71,7 @@ def key(title):
     title = aliases.canonical(title or "")
     title = re.sub(r"[™®©]", "", title)
     title = unicodedata.normalize("NFKD", title)
-    return ai_features.norm_title(unicodedata.normalize("NFC", "".join(c for c in title if not unicodedata.combining(c))))
+    return "".join(c for c in unicodedata.normalize("NFC", "".join(c for c in title if not unicodedata.combining(c))).casefold() if c.isalnum())
 
 
 # Only known edition suffixes can differ. Do not match sequels or similar games.
