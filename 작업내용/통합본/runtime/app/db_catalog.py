@@ -1,3 +1,4 @@
+from app.services.dynamic_survey import price_bucket
 from app.config import get_settings
 from app.services.games_repo import load_all_games
 from app.services.catalog_detail import db_details,merge_price
@@ -37,7 +38,7 @@ def game(r):
     platforms=[]
     if any(x in {"pc","linux","windows","mac","macos","mac os","윈도우","맥","리눅스"} or "windows" in x for x in p): platforms.extend(["pc","umpc"])
     if any(x=="console" or any(y in x for y in ("xbox","playstation","switch")) for x in p): platforms.append("console")
-    return dict(id=f'steam-{r["steam_app_id"]}',app=r["steam_app_id"],title=r["title"],name=r["title"],genres=r.get("genres") or [],tags=r.get("tags") or [],platforms=platforms,**metadata,line=r.get("description") or "",description=r.get("description"),cover=r.get("cover_url"))
+    return dict(surveyPrice=price_bucket(r),id=f'steam-{r["steam_app_id"]}',app=r["steam_app_id"],title=r["title"],name=r["title"],genres=r.get("genres") or [],tags=r.get("tags") or [],platforms=platforms,**metadata,line=r.get("description") or "",description=r.get("description"),cover=r.get("cover_url"))
 
 async def browser_catalog():
     if not enabled():return {"mode":"snapshot"}

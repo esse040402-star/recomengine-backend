@@ -16,7 +16,7 @@ export async function fetchDynamicSurvey(track,answers,requestText='',signal) {
 }
 export async function scoreDynamicSurvey(survey,answers,signal) {
   if(!survey.token)throw Error('AI 설문 정보가 없어요. 새 설문을 생성해 주세요.');
-  const result=await request('/api/survey/dynamic/score',{method:'POST',body:{token:survey.token,answers},timeout:45000,signal});
+  const result=await request('/api/survey/dynamic/score',{method:'POST',body:{token:survey.token,answers,weights_only:true},timeout:45000,signal});
   if(result?.survey_id!==survey.surveyId||!Array.isArray(result.weights)||!result.adjustments||typeof result.adjustments!=='object')throw Error('AI 분석 결과를 확인하지 못했어요.');
   return {weights:result.weights,adjustments:result.adjustments,surveyId:result.survey_id};
 }

@@ -140,6 +140,22 @@ const PURPOSE_TAGS={
 };
 const GENRE_TAGS={'RPG':['rpg','role-playing (rpg)'],'액션':['action','액션'],'슈팅':['shooter','fps','슈팅'],'전략':['strategy','tactical','turn-based','전략'],'퍼즐':['puzzle','퍼즐'],'로그라이크':['roguelike','roguelite','로그라이크'],'힐링':['relaxing','cozy','farming sim','힐링']};
 const WORLD_TAGS={'판타지':['fantasy','dark fantasy'],'공상 과학':['science fiction','sci-fi','cyberpunk'],'밀리터리':['military','warfare'],'역사':['historical'],'포스트 아포칼립스':['post-apocalyptic'],'현대 일상':['modern day','slice of life']};
+function surveyAdjustment(game, weights) {
+ let raw=0, known=0, mass=0;
+ for (const {field,value,score} of weights||[]) {
+   mass+=Math.abs(score);
+   let strength=1;
+   if(field==='axis'){
+     const i=['physical','strategy','exploration','emotion','comfort','competition'].indexOf(value);
+     if(!game.axisCoverage?.[i])continue;
+     strength=(game.axes[i]-50)/50;
+   }else if(field==='genre' ? !game.canonicalGenres?.includes(value) :
+            field==='tag' ? !game.traits?.includes(value) :
+            field==='price' ? game.surveyPrice!==value : true)continue;
+   raw+=score*strength;known+=Math.abs(score);
+ }
+ return known ? Math.max(-25,Math.min(25,25*raw/Math.max(mass*.35,known))) : 0;
+}
 function recommend(r){
  const p=r.prefs, observed=r.coverage||r.axes.map(()=>true), purpose=asList(p.purpose);
  const catalog=dbGames??CATALOG;
@@ -177,13 +193,13 @@ function recommend(r){
   }
   const metadataAdjustment=metadataFit(g,p),feedbackAdjustment=feedbackWeight(g,r.feedback);
   const app=String(g.app||String(g.id).replace(/^steam-/,''));
-  const adjustment=r.dynamicAdjustments?.[app];
+  const adjustment=r.dynamicAdjustments?.[app] ?? surveyAdjustment(g,r.dynamicWeights);
   const dynamicAdjustment=Number.isFinite(adjustment)?Math.max(-25,Math.min(25,adjustment)):0;
   const score=Math.max(0,Math.min(100,(mass?sum/mass:65)+metadataAdjustment*.25+feedbackAdjustment+dynamicAdjustment));
   const reasons=r.top.filter(i=>observed[i]&&known[i]&&g.axes[i]>=65).map(i=>AXES[i]);
   const matches=explainGame(r,g);
   return {...g,metadataAdjustment,feedbackAdjustment,dynamicAdjustment,fit:Math.round(score*10)/10,matchEvidence:evidence,reasons:reasons.length?reasons:['선호 조건에 맞는 구성'],matches,explanation:matches[0]?.detail||'선택한 기기와 확인된 게임 정보를 비교했어요.'};
- }).filter(g=>!r.count||g.matchEvidence>0).sort((a,b)=>b.fit-a.fit||b.matchEvidence-a.matchEvidence||String(a.id).localeCompare(String(b.id)));
+ }).filter(g=>!r.count||g.matchEvidence>0||g.dynamicAdjustment>0).sort((a,b)=>b.fit-a.fit||b.matchEvidence-a.matchEvidence||String(a.id).localeCompare(String(b.id)));
 }
 
 function sections(r){const p=r.prefs,a=r.axes;const ev=(fields)=>r.evidence.filter(e=>fields.some(f=>e.field===f||e.field.includes(f))).slice(-2);return[

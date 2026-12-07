@@ -77,6 +77,7 @@ class DynamicGenerateIn(BaseModel):
 
 
 class DynamicScoreIn(BaseModel):
+    weights_only: bool = False
     model_config = ConfigDict(extra='forbid')
     token: str = Field(min_length=1,max_length=150000,description='서버가 발급한 서명된 심층 설문')
     answers: dict[str,list[str]] = Field(min_length=20,max_length=30,description='AI가 생성한 20~30문항의 선택지 ID 목록')
@@ -121,6 +122,8 @@ async def score_dynamic(body: DynamicScoreIn, user_id: str | None = Depends(opti
         weights = dynamic_survey.score_answers(data,body.answers)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from exc
+    if body.weights_only:
+        return {'survey_id':data['survey_id'],'weights':weights,'adjustments':{},'persisted':False}
     try:
         games = await games_repo.load_all_games('id,title,steam_app_id,genres,tags,platforms,price_info,source_data')
     except Exception as exc:

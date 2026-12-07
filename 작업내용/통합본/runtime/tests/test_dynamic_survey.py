@@ -144,3 +144,31 @@ def test_catalog_adjustments_use_real_app_ids_and_canonical_metadata():
     assert result['111']>0 and result['222']<0
     assert '333' not in result
     assert ds.catalog_adjustments([],games)=={}
+
+
+def test_neutral_and_mixed_completion_without_catalog(client, monkeypatch):
+    import random
+    ctx = ds.quick_context('gamer', quick())
+    qs = []
+    for i in range(1,5):
+        qs += ds.validate_batch(batch(i), {'axis': ['physical','emotion']}, qs, ctx)
+    token = ds.issue('gamer',ctx,qs,None)['token']
+    async def offline(*args):
+        raise AssertionError("completion must not read the catalog")
+    monkeypatch.setattr(games_repo,'load_all_games',offline)
+    rng = random.Random(782)
+    for choices in ([['2']]*20, [rng.choice([['0'],['1'],['2'],['0','1']]) for _ in qs]):
+        answers=dict(zip((q['id'] for q in qs),choices))
+        r=client.post('/api/survey/dynamic/score',json={'token':token,'answers':answers,'weights_only':True})
+        assert r.status_code==200
+        assert r.json()['weights']==ds.score_answers({'questions':qs},answers)
+
+
+def test_chat_without_survey(client, monkeypatch):
+    async def model(messages):
+        assert [m['role'] for m in messages]==['system','user']
+        assert messages[-1]['content']=='게임 추천'
+        return '응답'
+    monkeypatch.setattr(ollama,'conversation',model)
+    response=client.post('/api/ai/conversation',json={'message':'게임 추천','mode':'conversation','profile_context':{'ignored':True}})
+    assert response.json()=={'reply':'응답'}

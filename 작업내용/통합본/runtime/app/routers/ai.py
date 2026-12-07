@@ -239,3 +239,19 @@ async def chat_recommendation(body: ChatRecommendationIn):
     return {"ready": True, "reply": reply, "mode": body.mode, "intent": intent,
             "results": results, "liked_games_not_found": missing, "count": len(results)}
 
+
+
+@router.post("/conversation")
+async def free_conversation(body: ChatRecommendationIn):
+    from app.services import ollama
+    messages = [{"role":"system","content":"게임에 관해 한국어로 자연스럽게 대화하세요. 현재 요청을 우선하세요."}]
+    if body.mode == "profile" and body.profile_context:
+        messages.append({"role":"user","content":"참고할 내 설문 응답: " + json.dumps(body.profile_context,ensure_ascii=False)[:5000]})
+    messages.extend({"role":m["role"],"content":m["content"][:3000]} for m in body.history[-12:]
+                    if m.get("role") in ("user","assistant") and m.get("content"))
+    messages.append({"role":"user","content":body.message})
+    try:
+        return {"reply":await ollama.conversation(messages)}
+    except Exception as exc:
+        log.warning("자유 대화 실패: %s",safe_errors.describe(exc))
+        raise HTTPException(503,"AI에 연결하지 못했어요. 잠시 후 다시 보내 주세요.") from exc

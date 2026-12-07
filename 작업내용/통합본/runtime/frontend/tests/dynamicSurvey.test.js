@@ -15,7 +15,7 @@ test('생성 및 가중치 요청은 실제 서버 API를 사용',async()=>{
   globalThis.fetch=async(path,opt)=>{assert.equal(path,'/api/survey/dynamic/generate');assert.equal(opt.credentials,'include');assert.deepEqual(JSON.parse(opt.body),{track:'gamer',answers:{q1:['0']},request:'스토리'});return Response.json(make(24));};
   const s=await fetchDynamicSurvey('gamer',{q1:['0']},'스토리');
   const answers=Object.fromEntries(s.questions.map(q=>[q.id,['0']]));
-  globalThis.fetch=async(path,opt)=>{assert.equal(path,'/api/survey/dynamic/score');assert.deepEqual(JSON.parse(opt.body),{token:'signed',answers});return Response.json({survey_id:'qa',weights:[],adjustments:{123:20}});};
+  globalThis.fetch=async(path,opt)=>{assert.equal(path,'/api/survey/dynamic/score');assert.deepEqual(JSON.parse(opt.body),{token:'signed',answers,weights_only:true});return Response.json({survey_id:'qa',weights:[],adjustments:{123:20}});};
   const r=await scoreDynamicSurvey(s,answers);assert.equal(r.adjustments['123'],20);
   globalThis.fetch=async()=>Response.json({survey_id:'wrong',weights:[],adjustments:{}});
   await assert.rejects(()=>scoreDynamicSurvey(s,answers));

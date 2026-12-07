@@ -118,3 +118,21 @@ async def _survey_request(system: str, user: str, max_tokens: int, schema: dict 
             if payload.get('done_reason') == 'length':
                 raise ValueError('AI 출력 토큰 한도 초과')
             return parse_json_object(payload['message']['content'])
+
+
+async def conversation(messages):
+    s = get_settings()
+    if not s.ollama_connection_enabled:
+        raise RuntimeError("AI 연결이 비활성화되어 있습니다.")
+    base, headers = _connection()
+    async with asyncio.timeout(120), _semaphore():
+        async with httpx.AsyncClient(timeout=120) as client:
+            res = await client.post(f'{base}/api/chat', headers=headers, json={
+                'model': s.ollama_model, 'messages': messages, 'stream': False,
+                'keep_alive': s.ollama_keep_alive,
+            })
+            res.raise_for_status()
+            content = res.json()['message']['content']
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError('빈 응답')
+            return content.strip()

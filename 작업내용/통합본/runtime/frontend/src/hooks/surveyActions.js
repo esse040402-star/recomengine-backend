@@ -83,7 +83,7 @@ export function surveyActions(c) {
             c.toast(
                 kind === 'quick'
                     ? '첫 추천이 준비됐어요.'
-                    : '분석 결과를 추천과 내 취향 랭킹에 반영했어요.'
+                    : analysis && !analysis.weights.length ? '설문을 완료했어요. 추가 선호가 없어 기존 추천을 유지해요.' : '분석 결과를 추천과 내 취향 랭킹에 반영했어요.'
             );
 
             // Supabase 저장은 화면 이동을 막지 않고 백그라운드에서 진행
