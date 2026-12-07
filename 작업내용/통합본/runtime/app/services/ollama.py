@@ -85,7 +85,23 @@ def parse_json_object(text: str) -> dict:
 
 
 async def chat_json(system: str, user: str, temperature: float = 0.4, max_tokens: int | None = None) -> dict:
-    raise RuntimeError("이 배포본은 로컬 AI를 사용하지 않습니다.")
+    """Authenticated Ollama JSON response for the existing AI recommendation API."""
+    s = get_settings()
+    if not s.ollama_connection_enabled:
+        raise RuntimeError("AI 연결이 비활성화되어 있습니다.")
+    base, headers = _connection()
+    async with asyncio.timeout(120), _semaphore():
+        async with httpx.AsyncClient(timeout=httpx.Timeout(min(max(s.ollama_timeout, 5), 120), connect=10), follow_redirects=False) as client:
+            res = await client.post(f'{base}/api/chat', headers=headers, json={
+                'model': s.ollama_model, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}],
+                'stream': False, 'format': 'json', 'think': False, 'keep_alive': s.ollama_keep_alive,
+                'options': {'temperature': temperature, 'num_predict': max_tokens or 700, 'num_ctx': max(4096, min(s.ollama_survey_num_ctx, 16384))},
+            })
+            res.raise_for_status()
+            payload = res.json()
+            if payload.get('done_reason') == 'length':
+                raise ValueError('AI 출력 토큰 한도 초과')
+            return parse_json_object(payload['message']['content'])
 
 
 async def survey_chat_json(system: str, user: str, max_tokens: int = 2800, schema: dict | None = None) -> dict:
