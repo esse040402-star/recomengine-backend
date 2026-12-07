@@ -6,6 +6,7 @@ import re
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app.config import get_settings
 from app.services import aliases, ai_features, external_games, igdb, steam, games_repo
@@ -142,7 +143,7 @@ def catalog_rows():
     return rows
 
 
-def merge_catalog(games):
+def merge_catalog(games, *, database_only=False):
     # Prefer current DB data. Catalog-only records are read-only metadata fallbacks,
     # not newly inserted games or candidates for the AI to choose from.
     catalog = catalog_rows()
@@ -155,16 +156,20 @@ def merge_catalog(games):
         for field in NAME_FIELDS[1:]:
             if not row.get(field) and extra.get(field):
                 row[field] = extra[field]
-        if not row.get("cover_url") and extra.get("cover_url"):
+        if database_only:
+            # Catalog aliases can aid identity, but cannot certify database image availability.
+            row["cover_url"] = game.get("cover_url")
+        elif not row.get("cover_url") and extra.get("cover_url"):
             row["cover_url"] = extra["cover_url"]
         rows.append(row)
         if app:
             present.add(app)
-    rows.extend(row for app,row in catalog.items() if app not in present)
+    if not database_only:
+        rows.extend(row for app,row in catalog.items() if app not in present)
     return rows
 
 
-async def load_chat_catalog():
+async def load_chat_catalog(*, database_only=False):
     try:
         games = await asyncio.wait_for(games_repo.load_all_games(CHAT_COLUMNS), timeout=7)
     except Exception:
@@ -172,7 +177,7 @@ async def load_chat_catalog():
             games = await asyncio.wait_for(games_repo.load_all_games(CHAT_BASIC_COLUMNS), timeout=5)
         except Exception:
             games = []
-    return merge_catalog(games)
+    return merge_catalog(games, database_only=database_only)
 
 
 def game_names(game):
@@ -351,3 +356,144 @@ def place_cards(entries, results):
                 card = {"game":{"id":"unverified-"+str(entry["start_line"]),"title":title},"unverified":True}
         cards.append({**card,"after_line":entry["after_line"],"matched_title":title})
     return cards
+
+
+# Recommendation-only output validation. No ranking, scoring or new selection
+# criteria are added to the initial Gemma call.
+_FOLLOWUP = re.compile(r"제외|빼고|빼줘|말고|추가|더\s*(?:줘|알려|찾아|보여)|다른\s*\d|another|exclude", re.I)
+_ADVICE = re.compile(r"(?:무기|빌드|스탯|장비|스킬|캐릭터|직업|설정|모드|공략|팁|그래픽|옵션)\s*(?:을|를|좀)?\s*추천",re.I)
+_NUMBERED = re.compile(r"^\s*(?:#{1,6}\s*)?(?:\*\*)?\d{1,2}[.)]\s+")
+_REQUESTED = re.compile(r"(?<!\d)(\d{1,2})\s*(?:개|편|종|가지)")
+
+def is_recommendation(message, history=()):
+    if (_TIP.search(message) or _ADVICE.search(message)) and not re.search(r"게임\s*(?:을|만|좀)?\s*(?:\d+\s*(?:개|편|종)\s*)?추천",message):
+        return False
+    if _REC.search(message):
+        return True
+    return bool(_FOLLOWUP.search(message) and any(
+        m.get("role")=="user" and _REC.search(m.get("content","")) for m in history[-8:]
+    ))
+
+
+def recommendation_entries(reply, message):
+    # Prefer the outer numbered game sections over nested feature bullets.
+    entries = extract_entries(reply,message)
+    lines = reply.split("\n")
+    numbered = [e for e in entries if _NUMBERED.match(lines[e["start_line"]])]
+    if not numbered:
+        return entries
+    for i,e in enumerate(numbered):
+        if i+1<len(numbered):
+            end = numbered[i+1]["start_line"]-1
+        else:
+            end = len(lines)-1
+            for j in range(e["start_line"]+2,len(lines)):
+                if not lines[j-1].strip() and re.match(r"^\s*(?:\*\*)?(?:혹시|참고로|원하시면|이 중|이중|이 게임들|추가로|어떤 게임|취향에 따라|즐거운|추천드린|위 게임|더 궁금|마음에 드는)",lines[j]):
+                    end=j-1
+                    break
+        while end>e["start_line"] and not lines[end].strip():
+            end-=1
+        e["after_line"]=end
+    return numbered
+
+
+def eligible_game(game):
+    # Do not invent an image URL, accept a snapshot-only record, or infer a Steam ID.
+    app = str(game.get("steam_app_id") or "")
+    cover = game.get("cover_url")
+    if not (game.get("id") and game.get("title") and app.isdigit() and int(app)>0 and isinstance(cover,str)):
+        return False
+    try:
+        parsed=urlsplit(cover)
+        return parsed.scheme=="https" and bool(parsed.hostname) and not parsed.username and not parsed.password and not re.search(r"fallback|placeholder",parsed.path,re.I)
+    except ValueError:
+        return False
+
+
+def verified_sections(reply, entries, index, used=None):
+    used = set() if used is None else used
+    lines=reply.split("\n")
+    slots=[]
+    for entry in entries:
+        row=index.choose(entry["title"])
+        if not row or not eligible_game(row) or app_id(row) in used:
+            slots.append(None)
+            continue
+        used.add(app_id(row))
+        slots.append((entry,row,lines[entry["start_line"]:entry["after_line"]+1]))
+    return slots
+
+
+def card_for(entry,row):
+    return {"game":ai_features.public_game(row),"matched_title":entry["title"],"after_line":entry["after_line"]}
+
+
+def replacement_prompt(messages, rows, used, excluded, missing):
+    # The catalog is supplied ONLY to the repair call, never to the free initial call.
+    titles=[]
+    for g in rows:
+        if app_id(g) in used:
+            continue
+        name=g.get("steam_name") or g.get("igdb_name") or g["title"]
+        if isinstance(name,str) and name.strip():
+            titles.append(name.replace("\n"," ").replace("|"," "))
+    choices=" | ".join(sorted(set(titles),key=str.casefold))
+    # A huge future catalog must not cause the 8k-context model to lose the question.
+    # If it exceeds this budget, ask the model to choose again and still verify every result.
+    available=("다음 실제 DB 게임 목록에서만 선택: "+choices) if len(choices)<=16000 else "실제 Steam 출시 게임에서 다시 선택하고 영어 공식 제목을 써 주세요."
+    recent=[{"role":m["role"],"content":m["content"][:800]} for m in messages[-5:] if m["role"] in ("user","assistant")]
+    system=[m for m in messages if m["role"]=="system"]
+    prompt=(f"직전 추천 중 DB에 이미지와 Steam ID가 없는 항목만 교체해야 합니다. "
+            f"현재 사용자 조건과 제외 요청을 유지하면서 대체 게임 {missing}개만 추천하세요. "
+            f"이미 채택했거나 제외된 제목은 절대 반복하지 마세요: {', '.join(excluded)}. "
+            "게임마다 번호와 영어 공식 제목을 한 줄에 쓰고 다음 줄에 기존 요청 분량에 맞는 추천 이유를 작성하세요. "
+            "서론이나 마무리 없이 게임 항목만 작성하세요. "
+            +available)
+    return system+recent+[{"role":"user","content":prompt}]
+
+
+def render_verified(slots, target):
+    sections=[slot for slot in slots if slot]
+    if not sections:
+        return "현재 등록된 게임 중 조건에 맞고 이미지까지 확인된 게임을 찾지 못했어요. 조건을 조금 바꿔 다시 요청해 주세요.",[]
+    lines=["요청하신 조건을 바탕으로 현재 게임 정보와 이미지가 등록된 게임을 추천해 드릴게요.",""]
+    cards=[]
+    for i,(entry,row,block) in enumerate(sections,1):
+        heading=re.sub(r"^\s*(?:#{1,6}\s*)?(?:\*\*)?\d{1,2}[.)]\s*","",block[0]).strip()
+        # Use the identified title for a clean heading; preserve the model's explanation text.
+        lines.append(f"{i}. **{entry['title']}**")
+        lines.extend(block[1:])
+        cards.append(card_for({**entry,"after_line":len(lines)-1},row))
+        lines.append("")
+    if len(sections)<target:
+        lines.append(f"현재 DB에서 확인된 게임은 {len(sections)}개입니다. 나머지는 확인되지 않아 제외했어요.")
+    return "\n".join(lines).rstrip(),cards
+
+
+async def verify_recommendations(reply, message, messages, games, retry, *, timeout=45):
+    entries=recommendation_entries(reply,message)
+    if not entries:
+        return reply,[]
+    index=TitleIndex([g for g in games if eligible_game(g)])
+    used=set()
+    slots=verified_sections(reply,entries,index,used)
+    request_count=_REQUESTED.search(message)
+    target=min(12,max(1,int(request_count.group(1)))) if request_count else len(slots)
+    # Leave the original answer byte-for-byte unchanged when everything is valid.
+    if all(slots) and len(slots)==target:
+        return reply,[card_for(entry,row) for entry,row,_ in slots]
+    slots=slots[:target]
+    used={app_id(slot[1]) for slot in slots if slot}
+    slots.extend([None]*max(0,target-len(slots)))
+    missing=sum(slot is None for slot in slots)
+    if missing and timeout>0:
+        excluded=[e["title"] for e in entries]
+        try:
+            repair=await asyncio.wait_for(retry(replacement_prompt(messages,list(index.by_app.values()),used,excluded,missing)),timeout=timeout)
+            candidates=verified_sections(repair,recommendation_entries(repair,"게임 추천"),index,used)
+            replacements=iter(slot for slot in candidates if slot and key(slot[0]["title"]) not in {key(t) for t in excluded})
+            slots=[slot if slot else next(replacements,None) for slot in slots]
+        except Exception:
+            # Never leak invalid recommendations or fail the valid part of the answer.
+            pass
+    return render_verified(slots,target)

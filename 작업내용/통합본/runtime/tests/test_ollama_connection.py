@@ -174,3 +174,62 @@ def test_chat_title_index_preserves_non_latin_titles():
     index=TitleIndex(games)
     for game in games:
         assert index.choose(game['title'])['id']==game['id']
+
+
+def _verified_game(title, app, image=True):
+    return {'id':f'db-{app}', 'title':title, 'steam_app_id':app,
+            'cover_url':f'https://example.com/{app}.jpg' if image else None}
+
+def test_chat_gate_leaves_valid_natural_answer_unchanged():
+    from app.services import gemma_natural as gn
+    reply='추천합니다.\n1. **Elden Ring**\n기존 설명입니다.\n\n2. **Metro Exodus**\n기존 설명 두 번째입니다.'
+    async def forbidden(*args):
+        raise AssertionError('valid answer must not call the model again')
+    actual,cards=asyncio.run(gn.verify_recommendations(reply,'게임 2개 추천',[],[
+        _verified_game('Elden Ring',1245620),_verified_game('Metro Exodus',412020)],forbidden))
+    assert actual==reply
+    assert [c['game']['steam_app_id'] for c in cards]==[1245620,412020]
+
+def test_chat_gate_replaces_only_missing_games_and_retains_original_explanation():
+    from app.services import gemma_natural as gn
+    reply='5개입니다.\n1. **Elden Ring**\n기존 설명.\n\n2. **No DB Game**\n없는 게임 설명.\n\n3. **Metro Exodus**\n이미지가 없는 게임 설명.'
+    games=[_verified_game('Elden Ring',1245620),_verified_game('Metro Exodus',412020,False),
+           _verified_game('Battlefield V',1238810),_verified_game('The Witcher 3: Wild Hunt',292030)]
+    calls=[]
+    async def repair(messages):
+        calls.append(messages)
+        return '1. **Battlefield V**\n대체 설명 A.\n\n2. **The Witcher 3: Wild Hunt**\n대체 설명 B.'
+    actual,cards=asyncio.run(gn.verify_recommendations(reply,'게임 3개 추천',[],games,repair))
+    assert len(calls)==1
+    assert 'No DB Game' not in actual and 'Metro Exodus' not in actual
+    assert '기존 설명.' in actual and '대체 설명 A.' in actual and '대체 설명 B.' in actual
+    assert [c['game']['steam_app_id'] for c in cards]==[1245620,1238810,292030]
+    lines=actual.split('\n')
+    assert all(lines[c['after_line']].endswith('설명.') or lines[c['after_line']].startswith('대체 설명') for c in cards)
+
+def test_chat_gate_does_not_leak_invalid_or_duplicate_repair_results():
+    from app.services import gemma_natural as gn
+    games=[_verified_game('Elden Ring',1245620),_verified_game('Metro Exodus',412020,False)]
+    async def repair(messages):
+        return '1. **Elden Ring**\n중복.\n2. **Metro Exodus**\n없는 사진.\n3. **Unknown**\n없는 게임.'
+    actual,cards=asyncio.run(gn.verify_recommendations('1. **Elden Ring**\n기존 설명.\n2. **Unknown**\n설명.','게임 2개 추천',[],games,repair))
+    assert [c['game']['steam_app_id'] for c in cards]==[1245620]
+    assert 'Unknown' not in actual and 'Metro Exodus' not in actual
+    assert '1개' in actual
+
+def test_database_only_catalog_never_certifies_snapshot_only_rows_or_images(monkeypatch):
+    from app.services import gemma_natural as gn
+    monkeypatch.setattr(gn,'catalog_rows',lambda:{
+        '1':{'id':'steam-1','steam_app_id':1,'title':'Example','cover_url':'https://example.com/1.jpg'},
+        '2':{'id':'steam-2','steam_app_id':2,'title':'Snapshot','cover_url':'https://example.com/2.jpg'}})
+    rows=gn.merge_catalog([{'id':'db-1','steam_app_id':1,'title':'Example','cover_url':None}],database_only=True)
+    assert len(rows)==1 and not gn.eligible_game(rows[0])
+    assert gn.eligible_game(_verified_game('Game',123))
+    assert not gn.eligible_game({'id':'db-1','title':'Game','steam_app_id':1,'cover_url':'https://example.com/placeholder.jpg'})
+
+def test_chat_gate_general_advice_is_not_a_game_recommendation():
+    from app.services import gemma_natural as gn
+    assert not gn.is_recommendation('엘든 링 초보 팁')
+    assert not gn.is_recommendation('엘든 링 무기 추천')
+    assert gn.is_recommendation('평가 좋은 오픈월드 게임 5개 추천해줘')
+    assert gn.is_recommendation('지금 게임은 빼고 다른 5개',[{'role':'user','content':'게임 추천해줘'}])

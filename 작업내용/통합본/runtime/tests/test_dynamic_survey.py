@@ -172,3 +172,27 @@ def test_chat_without_survey(client, monkeypatch):
     monkeypatch.setattr(ollama,'conversation',model)
     response=client.post('/api/ai/conversation',json={'message':'게임 추천','mode':'conversation','profile_context':{'ignored':True}})
     assert response.json()=={'reply':'응답','results':[],'mode':'conversation'}
+
+
+def test_chat_recommendation_checks_only_live_db_and_repairs_missing_cards(client,monkeypatch):
+    from app.services import gemma_natural as gn
+    calls=[]
+    async def model(messages):
+        calls.append(messages)
+        if len(calls)==1:
+            assert messages[-1]['content']=='게임 2개 추천해줘'
+            assert 'DB 게임 목록' not in messages[0]['content']
+            return '1. **Elden Ring**\n원본 설명.\n2. **Unknown Game**\n미등록 설명.'
+        return '1. **Metro Exodus**\n대체 설명.'
+    async def catalog(*,database_only=False):
+        assert database_only is True
+        return [{'id':'db-1','title':'Elden Ring','steam_app_id':1245620,'cover_url':'https://example.com/1.jpg'},
+                {'id':'db-2','title':'Metro Exodus','steam_app_id':412020,'cover_url':'https://example.com/2.jpg'}]
+    monkeypatch.setattr(ollama,'conversation',model)
+    monkeypatch.setattr(gn,'load_chat_catalog',catalog)
+    response=client.post('/api/ai/conversation',json={'message':'게임 2개 추천해줘','mode':'conversation'})
+    assert response.status_code==200
+    data=response.json()
+    assert 'Unknown Game' not in data['reply'] and '원본 설명.' in data['reply']
+    assert [r['game']['steam_app_id'] for r in data['results']]==[1245620,412020]
+    assert len(calls)==2

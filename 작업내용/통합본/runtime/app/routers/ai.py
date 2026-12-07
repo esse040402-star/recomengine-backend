@@ -244,7 +244,8 @@ async def chat_recommendation(body: ChatRecommendationIn):
 @router.post("/conversation")
 async def free_conversation(body: ChatRecommendationIn):
     from app.services import ollama, gemma_natural
-    # No candidate list, ranking, scoring, survey requirement, or forced JSON.
+    # No candidate list, ranking, scoring, survey requirement, or forced JSON in the first call.
+    started = asyncio.get_running_loop().time()
     messages = [{"role":"system","content":(
         "당신은 게임을 잘 아는 한국어 대화 상대입니다. 사용자의 최신 질문을 우선하여 자연스럽고 정확하게 답하세요. "
         "이전 대화의 조건과 게임 이름을 기억하고, 제외하거나 이미 했다고 한 게임은 다시 추천하지 마세요. "
@@ -263,12 +264,22 @@ async def free_conversation(body: ChatRecommendationIn):
         log.warning("자유 대화 실패: %s",safe_errors.describe(exc))
         raise HTTPException(503,"AI에 연결하지 못했어요. 잠시 후 다시 보내 주세요.") from exc
     results = []
+    entries = []
     try:
         entries = gemma_natural.extract_entries(reply, body.message)
-        if entries:
+        if entries and gemma_natural.is_recommendation(body.message, body.history):
+            games = await gemma_natural.load_chat_catalog(database_only=True)
+            # Keep the existing 150s client deadline; a second model call is conditional and bounded.
+            remaining = min(45, max(0, 140-(asyncio.get_running_loop().time()-started)))
+            reply, results = await gemma_natural.verify_recommendations(
+                reply, body.message, messages, games, ollama.conversation, timeout=remaining)
+        elif entries:
             games = await gemma_natural.load_chat_catalog()
             matched = await gemma_natural.match_cards([e['title'] for e in entries], games)
             results = gemma_natural.place_cards(entries, matched)
     except Exception as exc:
         log.warning("대화 게임 메타데이터 조회 실패: %s",safe_errors.describe(exc))
+        if gemma_natural.is_recommendation(body.message, body.history) and entries:
+            reply = "현재 게임 정보와 이미지 등록 여부를 확인하지 못했어요. 잠시 후 다시 추천을 요청해 주세요."
+            results = []
     return {"reply":reply,"results":results,"mode":body.mode}
