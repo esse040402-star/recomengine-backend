@@ -266,10 +266,7 @@ async def free_conversation(body: ChatRecommendationIn):
     try:
         entries = gemma_natural.extract_entries(reply, body.message)
         if entries:
-            try:
-                games = await asyncio.wait_for(_all_games(), timeout=8)
-            except Exception:
-                games = []
+            games = await gemma_natural.load_chat_catalog()
             matched = await gemma_natural.match_cards([e['title'] for e in entries], games)
             results = gemma_natural.place_cards(entries, matched)
     except Exception as exc:

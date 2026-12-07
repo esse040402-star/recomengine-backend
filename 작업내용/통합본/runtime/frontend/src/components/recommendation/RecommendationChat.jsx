@@ -1,4 +1,5 @@
 import React, {useEffect, useRef} from 'react';
+import {resolveChatCatalogGame} from '../../utils/chatCatalog.js';
 import { ActionButton, GameImage, Field, FieldArea, Form, Select, Anchor } from '../../components/common/Elements.jsx';
 export function recommendationChat(ctx) {
   const greeting = ctx.chatGreetings[0];
@@ -59,15 +60,15 @@ function ChatText({content,results=[],ctx}) {
 }
 function ChatGameCard({ctx,result}) {
   const g=result.game;
-  const app=String(g.steam_app_id||'');
-  const local=ctx.CATALOG.find(x=>String(x.id)===String(g.id)||(app&&String(x.app)===app));
+  const local=resolveChatCatalogGame(g,ctx.CATALOG);
+  const app=String(local?.app||g.steam_app_id||'');
   const localCover=local&&ctx.gameImage(local.id);
   const steamCover=/^\d+$/.test(app)?'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+app+'/header.jpg':'';
   const cover=(localCover&&localCover!=='/assets/image-fallback.svg'?localCover:'')||ctx.safeSteamImage(g.cover_url)||steamCover;
   const igdb=typeof g.detail_url==='string'&&g.detail_url.startsWith('https://www.igdb.com/games/')?g.detail_url:null;
   const steam=/^\d+$/.test(app)?'https://store.steampowered.com/app/'+app+'/':null;
   const content=<><GameImage src={cover} alt={g.title+' 게임 이미지'} loading="lazy" fallbackSrc={steamCover}/>
-    <span><strong>{g.title}</strong><small>{result.unverified?'게임 상세정보 미확인':(g.genres||[]).slice(0,2).join(' · ')||'게임 정보'}</small></span>{ctx.icon('ChevronRight')}</>;
+    <span><strong>{g.title}</strong><small>{result.unverified&&!local?'게임 상세정보 미확인':(local?.genres||g.genres||[]).slice(0,2).join(' · ')||'게임 정보'}</small></span>{ctx.icon('ChevronRight')}</>;
   if(local)return <button className="chat-result" type="button" onClick={()=>ctx.goto('game/'+local.id)}>{content}</button>;
   if(steam)return <a className="chat-result" href={steam} target="_blank" rel="noopener noreferrer">{content}</a>;
   if(igdb)return <a className="chat-result" href={igdb} target="_blank" rel="noopener noreferrer">{content}</a>;

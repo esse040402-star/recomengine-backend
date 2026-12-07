@@ -111,3 +111,50 @@ def test_chat_matches_known_steam_ids_and_renamed_editions():
     assert [c['game']['steam_app_id'] for c in cards]==[292030,2215430]
     assert all('unverified' not in c for c in cards)
     assert all(c['game']['cover_url'].endswith('/header.jpg') for c in cards)
+
+
+def test_chat_resolves_localized_db_and_roman_title_without_replacing_games():
+    from app.services.gemma_natural import TitleIndex, extract_titles, match_cards
+    games = [
+        {'id':'metro','title':'메트로 엑소더스','steam_app_id':412020,'steam_name':'Metro Exodus'},
+        {'id':'bf5','title':'Battlefield™ V','steam_app_id':1238810},
+        {'id':'bf1','title':'Battlefield™ 1','steam_app_id':1238840},
+        {'id':'bf6','title':'Battlefield™ 6','steam_app_id':2807960},
+        {'id':'other','title':'Sid Meier’s Civilization VI','steam_app_id':289070},
+    ]
+    index=TitleIndex(games)
+    assert index.choose('Metro Exodus')['id']=='metro'
+    assert index.choose('Battlefield 5')['id']=='bf5'
+    assert index.choose('Battlefield 1')['id']=='bf1'
+    assert index.choose('Battlefield 6')['id']=='bf6'
+    assert index.choose('Battlefield 4') is None
+    assert index.choose('Battlefield') is None
+    assert index.choose('Sid Meier’s Civilization 6')['id']=='other'
+    assert extract_titles('1. Metro: Last Light\n설명','추천해줘')==['Metro: Last Light']
+    results=asyncio.run(match_cards(['Metro Exodus','Battlefield 5'],games,external=False))
+    assert [r['game']['steam_app_id'] for r in results]==[412020,1238810]
+    assert all(r['game']['cover_url'].endswith('/header.jpg') for r in results)
+
+
+def test_shipped_catalog_all_unique_titles_are_indexed():
+    import json
+    from app.services.gemma_natural import ROOT, TitleIndex, catalog_rows, app_id, key
+    raw=json.loads((ROOT/'data/catalog_apps.json').read_text(encoding='utf-8'))['games']
+    rows=[{'id':name,'steam_app_id':row['app'],'title':row['title']} for name,row in raw.items()]
+    index=TitleIndex(rows)
+    assert len(index.by_app)==len(rows)
+    assert len(rows)>=622
+    for row in rows:
+        assert app_id(index.by_app[str(row['steam_app_id'])])==str(row['steam_app_id'])
+        if len({app_id(g) for g in index.exact[key(row['title'])]})==1:
+            assert app_id(index.choose(row['title']))==str(row['steam_app_id'])
+    assert set(index.by_app).issubset(catalog_rows())
+
+
+def test_chat_catalog_merges_live_localized_names_with_same_app(monkeypatch):
+    from app.services import gemma_natural as gn
+    monkeypatch.setattr(gn,'catalog_rows',lambda:{'412020':{'id':'steam-412020','steam_app_id':412020,'title':'Metro Exodus','steam_name':'Metro Exodus'}})
+    merged=gn.merge_catalog([{'id':'db-uuid','steam_app_id':412020,'title':'메트로 엑소더스','cover_url':'https://example.com/metro.jpg'}])
+    result=gn.TitleIndex(merged).choose('Metro Exodus')
+    assert result['id']=='db-uuid'
+    assert result['cover_url']=='https://example.com/metro.jpg'

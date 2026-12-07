@@ -1,9 +1,14 @@
 """Natural Gemma chat: model selects and explains games; metadata lookup never changes its answer."""
 import asyncio
+import csv
+import json
 import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 
 from app.config import get_settings
-from app.services import aliases, ai_features, external_games, igdb
+from app.services import aliases, ai_features, external_games, igdb, steam, games_repo
 
 # Recognise ordinary Markdown headings/lists without requiring JSON or a fixed response template.
 _LIST = re.compile(r"^\s*(?:#{1,6}\s*)?(?:(?:\d{1,2}[.)]|[-*+])\s+)?(.+?)\s*$")
@@ -32,7 +37,7 @@ def extract_entries(reply: str, message: str = "") -> list[dict]:
         if bold:
             title = bold.group(1)
         else:
-            title = re.split(r"\s+[–—-]\s+|:\s+", item, maxsplit=1)[0]
+            title = item.strip()  # Colons and dashes are often part of an official game title.
         title = re.sub(r"^\s*\d{1,2}[.)]\s*", "", title).strip(" *\x60")
         # Prefer an English official title in parentheses when both are given.
         bilingual = re.search(r"\s*\(([^()]*[A-Za-z][^()]*)\)\s*$", title)
@@ -63,13 +68,18 @@ def extract_titles(reply: str, message: str = "") -> list[str]:
 
 def key(title):
     # Ignore punctuation and trademarks but never substitute a similar game.
-    return ai_features.norm_title(aliases.canonical(title or ""))
+    title = aliases.canonical(title or "")
+    title = re.sub(r"[™®©]", "", title)
+    title = unicodedata.normalize("NFKD", title)
+    return ai_features.norm_title("".join(c for c in title if not unicodedata.combining(c)))
 
 
 # Only known edition suffixes can differ. Do not match sequels or similar games.
-_EDITION = re.compile(r"(?:\s*[:–—-]\s*|\s+)(?:complete edition|game of the year edition|goty edition|director['’]?s cut|definitive edition|standard edition|remastered|remaster|remastered edition)\s*$", re.I)
+_EDITION = re.compile(r"(?:\s*[:–—-]\s*|\s+)(?:complete edition|game of the year edition|goty edition|director['’]?s cut|definitive edition|standard edition|remastered|remaster|remastered edition|enhanced edition|ultimate edition|deluxe edition|premium edition|gold edition|revolution)\s*$", re.I)
 def edition_key(title):
-    return key(_EDITION.sub("", title or ""))
+    clean = re.sub(r"[™®©]", "", title or "")
+    clean = _EDITION.sub("", clean).strip()
+    return key(clean)
 
 
 # Confirmed Steam identities for games whose storefront title has changed.
@@ -85,24 +95,169 @@ def known_app(title):
 def app_id(game):
     return str(game.get("steam_app_id") or game.get("appid") or game.get("app") or "")
 
+# Card matching reads all available DB names, not just its localized display title.
+# The shipped team catalog supplies alternate names for the same Steam AppID.
+ROOT = Path(__file__).resolve().parents[2]
+CHAT_COLUMNS = (
+    "id,title,genres,tags,platforms,release_date,price_info,cover_url,steam_app_id,"
+    "steam_name:source_data->team_export->>steam_name,"
+    "steam_name_ko:source_data->team_export->>steam_name_ko,"
+    "igdb_name:source_data->team_export->>igdb_name,"
+    "refresh_steam_name:source_data->steam_refresh->>name,"
+    "refresh_igdb_name:source_data->igdb_refresh->>name"
+)
+CHAT_BASIC_COLUMNS = "id,title,genres,tags,platforms,release_date,price_info,cover_url,steam_app_id"
+NAME_FIELDS = ("title","name","steam_name","steam_name_ko","igdb_name","refresh_steam_name","refresh_igdb_name")
+ROMAN = {"ii":"2","iii":"3","iv":"4","v":"5","vi":"6","vii":"7","viii":"8","ix":"9","x":"10"}
+
+@lru_cache(maxsize=1)
+def catalog_rows():
+    rows = {}
+    try:
+        data = json.loads((ROOT/"data/catalog_apps.json").read_text(encoding="utf-8"))
+        for row in data["games"].values():
+            app = str(row.get("app") or "")
+            if app.isdigit() and row.get("title"):
+                rows[app] = {"id":f"steam-{app}","steam_app_id":int(app),"title":row["title"],"source":"catalog"}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        path = ROOT.parent/"RecomEngine3/quick_survey/data/games.csv"
+        with path.open(encoding="utf-8-sig",newline="") as f:
+            for row in csv.DictReader(f):
+                app = str(row.get("steam_app_id") or "")
+                if not app.isdigit():
+                    continue
+                title = row.get("steam_name") or row.get("steam_name_ko") or row.get("igdb_name")
+                if not title:
+                    continue
+                existing = rows.setdefault(app,{"id":f"steam-{app}","steam_app_id":int(app),"title":title,"source":"catalog"})
+                for field in ("steam_name","steam_name_ko","igdb_name"):
+                    if row.get(field):
+                        existing[field] = row[field]
+                if row.get("steam_header_image"):
+                    existing["cover_url"] = row["steam_header_image"]
+    except (OSError, ValueError, TypeError):
+        pass
+    return rows
+
+
+def merge_catalog(games):
+    # Prefer current DB data. Catalog-only records are read-only metadata fallbacks,
+    # not newly inserted games or candidates for the AI to choose from.
+    catalog = catalog_rows()
+    rows = []
+    present = set()
+    for game in games:
+        app = app_id(game)
+        extra = catalog.get(app, {})
+        row = {**extra, **game}
+        for field in NAME_FIELDS[1:]:
+            if not row.get(field) and extra.get(field):
+                row[field] = extra[field]
+        if not row.get("cover_url") and extra.get("cover_url"):
+            row["cover_url"] = extra["cover_url"]
+        rows.append(row)
+        if app:
+            present.add(app)
+    rows.extend(row for app,row in catalog.items() if app not in present)
+    return rows
+
+
+async def load_chat_catalog():
+    try:
+        games = await asyncio.wait_for(games_repo.load_all_games(CHAT_COLUMNS), timeout=7)
+    except Exception:
+        try:
+            games = await asyncio.wait_for(games_repo.load_all_games(CHAT_BASIC_COLUMNS), timeout=5)
+        except Exception:
+            games = []
+    return merge_catalog(games)
+
+
+def game_names(game):
+    values = [game.get(f) for f in NAME_FIELDS]
+    source = game.get("source_data") or {}
+    if isinstance(source,dict):
+        for provider in ("team_export","steam_refresh","igdb_refresh","igdb"):
+            obj = source.get(provider) or {}
+            if isinstance(obj,dict):
+                values.extend(obj.get(f) for f in NAME_FIELDS)
+    return [v for v in values if isinstance(v,str) and v.strip()]
+
+
+def number_key(title):
+    clean = _EDITION.sub("", re.sub(r"[™®©]","",title or "")).strip()
+    clean = re.sub(r"(?<![A-Za-z0-9])(?:II|III|IV|V|VI|VII|VIII|IX|X)(?![A-Za-z0-9])",
+                   lambda m:ROMAN[m.group().lower()],clean,flags=re.I)
+    return key(clean)
+
+
+def unique_identity(rows):
+    if not rows:
+        return None
+    identities = {app_id(g) or str(g.get("id") or "") for g in rows}
+    return rows[0] if len(identities)==1 else None
+
+
+class TitleIndex:
+    def __init__(self, games):
+        self.by_app, self.exact, self.edition, self.number = {}, {}, {}, {}
+        for game in games:
+            if app_id(game):
+                self.by_app.setdefault(app_id(game), game)
+            for name in game_names(game):
+                for index, k in ((self.exact,key(name)),(self.edition,edition_key(name)),(self.number,number_key(name))):
+                    if k:
+                        index.setdefault(k,[]).append(game)
+
+    def choose(self,title):
+        expected = known_app(title)
+        if expected and str(expected) in self.by_app:
+            return self.by_app[str(expected)]
+        for index, k in ((self.exact,key(title)),(self.edition,edition_key(title)),(self.number,number_key(title))):
+            if k in index:
+                found = unique_identity(index[k])
+                if found:
+                    return found
+                # Exact ambiguous names must not be resolved by guessing an edition.
+                return None
+        return None
+
+
 def choose_game(title, games):
-    expected = known_app(title)
-    if expected:
-        same_app = [g for g in games if app_id(g)==str(expected)]
-        if same_app:
-            return same_app[0]
-    exact = [g for g in games if g.get("title") and key(g["title"]) == key(title)]
-    if exact:
-        return exact[0]
-    compatible = [g for g in games if g.get("title") and edition_key(g["title"]) == edition_key(title)]
-    if len(compatible)==1 or (compatible and app_id(compatible[0]) and len({app_id(g) for g in compatible})==1):
-        return compatible[0]
-    return None
+    return TitleIndex(games).choose(title)
+
+
+async def store_lookup(title):
+    """Steam's own search, then validate the selected app with its official details."""
+    try:
+        query = aliases.canonical(title)
+        payload = await steam._get_json("https://store.steampowered.com/api/storesearch/",
+                                       {"term":query,"l":"english","cc":"kr"},timeout=5)
+        candidates = [{"id":f"steam-{x['id']}","steam_app_id":x["id"],"title":x["name"]}
+                      for x in payload.get("items",[]) if x.get("type")=="app" and x.get("id") and x.get("name")]
+        found = choose_game(query,candidates)
+        if not found:
+            return None
+        app = app_id(found)
+        details = await steam._get_json("https://store.steampowered.com/api/appdetails",
+                                       {"appids":app,"l":"english","cc":"kr"},timeout=6)
+        data = (details.get(app) or {}).get("data") or {}
+        if data.get("type")!="game" or str(data.get("steam_appid"))!=app:
+            return None
+        if not choose_game(query,[{"id":found["id"],"steam_app_id":int(app),"title":data.get("name")}]):
+            return None
+        return {**found,"title":data["name"],"cover_url":data.get("header_image"),
+                "genres":[x["description"] for x in data.get("genres",[]) if x.get("description")],"source":"steam"}
+    except Exception:
+        return None
 
 
 async def match_cards(titles, games, *, external=True):
+    index = TitleIndex(games)
     async def lookup(title):
-        game = choose_game(title, games)
+        game = index.choose(title)
         if game or not external:
             return game
         async def steam_lookup():
@@ -134,7 +289,7 @@ async def match_cards(titles, games, *, external=True):
             except Exception:
                 return None
         # Parallel read-only lookup; keep the first verified result, including console-only titles.
-        tasks = {asyncio.create_task(steam_lookup()), asyncio.create_task(igdb_lookup())}
+        tasks = {asyncio.create_task(steam_lookup()), asyncio.create_task(igdb_lookup()), asyncio.create_task(store_lookup(title))}
         try:
             while tasks:
                 done, tasks = await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
@@ -167,7 +322,13 @@ async def match_cards(titles, games, *, external=True):
         if identity in seen:
             continue
         seen.add(identity)
-        result = {"game": ai_features.public_game(game), "matched_title":title}
+        # Keep the verified AppID in every DTO, even if the source uses app/appid.
+        public = ai_features.public_game(game)
+        app = app_id(game)
+        if app.isdigit():
+            public["steam_app_id"] = int(app)
+            public["cover_url"] = public.get("cover_url") or f"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{app}/header.jpg"
+        result = {"game": public, "matched_title":title}
         if game.get("detail_url"):
             result["game"]["detail_url"] = game["detail_url"]
         results.append(result)
