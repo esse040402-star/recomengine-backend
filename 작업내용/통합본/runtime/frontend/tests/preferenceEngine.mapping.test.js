@@ -4,13 +4,14 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {dirname,resolve} from 'node:path';
+import {isExcluded,sentimentWeight,setFeedbackChoice,toggleFeedback} from '../src/services/feedbackService.js';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const root=resolve(here,'..');
 const source=readFileSync(resolve(root,'src/services/preferenceEngine.js'),'utf8').replace(/^import .*$/gm,'').replace('export default','globalThis.E=');
 const SURVEY=JSON.parse(readFileSync(resolve(root,'../data/survey_v3.json')));
 const CATALOG=JSON.parse(readFileSync(resolve(root,'src/data/generated/catalog.json')));
-const ctx={SURVEY,CATALOG};runInNewContext(source,ctx);const engine=ctx.E;
+const ctx={SURVEY,CATALOG,isExcluded,sentimentWeight};runInNewContext(source,ctx);const engine=ctx.E;
 test('두 온보딩 경로는 같은 개인취향 30문항으로 이어진다',()=>{
  assert.deepEqual(engine.profileQuestions('gamer'),engine.profileQuestions('nongamer'));
  assert.equal(engine.profileQuestions().length,30);
@@ -78,5 +79,19 @@ test('AI 서버 계산은 메인 추천에 반영되며 제외 조건과 기존 
   assert.equal(result.count,before.count+24);
   assert.deepEqual(Array.from(result.axes),Array.from(before.axes));
   assert.ok(!result.recommendations.some(x=>x.id==='c'));
+ }finally{engine.setRecommendationCatalog(null);}
+});
+
+
+test('피드백 가중치와 플레이 이력이 실제 추천 후보에 적용된다',()=>{
+ const base={platforms:['pc'],genres:['adventure'],risks:[],social:['solo'],visuals:['real'],classification:'db-derived',axisCoverage:Array(6).fill(true),axes:[65,65,80,90,75,15]};
+ const games=[{...base,id:'played'},{...base,id:'hidden'},{...base,id:'similar'},{...base,id:'different',genres:['strategy'],axes:[5,5,5,5,5,95]}];
+ try{
+  engine.setRecommendationCatalog(games);
+  const feedback={played:toggleFeedback(setFeedbackChoice({},'great_fit'),'played'),hidden:setFeedbackChoice({},'exclude')};
+  const r=engine.report({track:'gamer',feedback});
+  assert.ok(!r.recommendations.some(g=>g.id==='played'||g.id==='hidden'));
+  assert.ok(r.recommendations.find(g=>g.id==='similar').feedbackAdjustment>0);
+  assert.equal(r.recommendations.find(g=>g.id==='different').feedbackAdjustment,0);
  }finally{engine.setRecommendationCatalog(null);}
 });
