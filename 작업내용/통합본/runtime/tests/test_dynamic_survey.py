@@ -171,4 +171,4 @@ def test_chat_without_survey(client, monkeypatch):
         return '응답'
     monkeypatch.setattr(ollama,'conversation',model)
     response=client.post('/api/ai/conversation',json={'message':'게임 추천','mode':'conversation','profile_context':{'ignored':True}})
-    assert response.json()=={'reply':'응답'}
+    assert response.json()=={'reply':'응답','results':[],'mode':'conversation'}
