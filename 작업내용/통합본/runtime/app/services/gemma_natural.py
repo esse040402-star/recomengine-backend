@@ -67,18 +67,35 @@ def key(title):
 
 
 # Only known edition suffixes can differ. Do not match sequels or similar games.
-_EDITION = re.compile(r"(?:\s*[:–—-]\s*|\s+)(?:complete edition|game of the year edition|goty edition|director['’]?s cut|definitive edition|standard edition)\s*$", re.I)
+_EDITION = re.compile(r"(?:\s*[:–—-]\s*|\s+)(?:complete edition|game of the year edition|goty edition|director['’]?s cut|definitive edition|standard edition|remastered|remaster|remastered edition)\s*$", re.I)
 def edition_key(title):
     return key(_EDITION.sub("", title or ""))
 
 
+# Confirmed Steam identities for games whose storefront title has changed.
+_STEAM_IDENTITIES = {
+    "thewitcher3wildhunt": 292030,
+    "witcher3wildhunt": 292030,
+    "ghostoftsushima": 2215430,
+}
+
+def known_app(title):
+    return _STEAM_IDENTITIES.get(edition_key(title))
+
+def app_id(game):
+    return str(game.get("steam_app_id") or game.get("appid") or game.get("app") or "")
+
 def choose_game(title, games):
+    expected = known_app(title)
+    if expected:
+        same_app = [g for g in games if app_id(g)==str(expected)]
+        if same_app:
+            return same_app[0]
     exact = [g for g in games if g.get("title") and key(g["title"]) == key(title)]
     if exact:
         return exact[0]
-    # A unique edition of the exact same base title is acceptable metadata.
     compatible = [g for g in games if g.get("title") and edition_key(g["title"]) == edition_key(title)]
-    if len(compatible)==1:
+    if len(compatible)==1 or (compatible and app_id(compatible[0]) and len({app_id(g) for g in compatible})==1):
         return compatible[0]
     return None
 
@@ -90,6 +107,12 @@ async def match_cards(titles, games, *, external=True):
             return game
         async def steam_lookup():
             try:
+                expected = known_app(title)
+                if expected:
+                    data = await external_games.get_external_game(expected)
+                    steam = (data or {}).get("steam") or {}
+                    if steam.get("name") and known_app(steam["name"]) == expected:
+                        return {"id":f"steam-{expected}","steam_app_id":expected,"title":steam["name"],"cover_url":steam.get("header_image"),"genres":[g.get("description") or g.get("name") for g in (steam.get("genres") or []) if isinstance(g,dict) and (g.get("description") or g.get("name"))],"source":"external"}
                 payload = await external_games.search_external_games(title, page=1, size=6)
                 return choose_game(title,payload.get("items", []))
             except Exception:
@@ -159,6 +182,11 @@ def place_cards(entries, results):
         title = entry["title"]
         card = by_title.get(title)
         if card is None:
-            card = {"game":{"id":"unverified-"+str(entry["start_line"]),"title":title},"unverified":True}
+            expected = known_app(title)
+            if expected:
+                # Verified identity even if the metadata API is temporarily unavailable.
+                card = {"game":{"id":f"steam-{expected}","steam_app_id":expected,"title":title,"cover_url":f"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{expected}/header.jpg"}}
+            else:
+                card = {"game":{"id":"unverified-"+str(entry["start_line"]),"title":title},"unverified":True}
         cards.append({**card,"after_line":entry["after_line"],"matched_title":title})
     return cards

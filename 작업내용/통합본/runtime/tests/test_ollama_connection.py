@@ -94,3 +94,20 @@ def test_natural_cards_are_positioned_after_individual_descriptions():
     assert cards[3]['unverified'] is True
     assert cards[3]['game']['title']=='The Legend of Zelda: Breath of the Wild'
     assert [c['after_line'] for c in cards]==[3,6,9,12]
+
+
+def test_chat_matches_known_steam_ids_and_renamed_editions():
+    from app.services.gemma_natural import choose_game, place_cards, extract_entries
+    games = [
+        {'id':'witcher','steam_app_id':292030,'title':'The Witcher 3: Wild Hunt — Remastered'},
+        {'id':'ghost','steam_app_id':2215430,'title':"Ghost of Tsushima DIRECTOR’S CUT"},
+        {'id':'other','steam_app_id':999,'title':'Ghost of Yotei'},
+    ]
+    assert choose_game('The Witcher 3: Wild Hunt',games)['id']=='witcher'
+    assert choose_game('Ghost of Tsushima',games)['id']=='ghost'
+    assert choose_game('The Witcher 2',games) is None
+    entries=extract_entries('1. **The Witcher 3: Wild Hunt**\n설명\n2. **Ghost of Tsushima**\n설명','추천해줘')
+    cards=place_cards(entries,[])
+    assert [c['game']['steam_app_id'] for c in cards]==[292030,2215430]
+    assert all('unverified' not in c for c in cards)
+    assert all(c['game']['cover_url'].endswith('/header.jpg') for c in cards)
