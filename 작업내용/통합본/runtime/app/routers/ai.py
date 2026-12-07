@@ -264,13 +264,14 @@ async def free_conversation(body: ChatRecommendationIn):
         raise HTTPException(503,"AI에 연결하지 못했어요. 잠시 후 다시 보내 주세요.") from exc
     results = []
     try:
-        titles = gemma_natural.extract_titles(reply, body.message)
-        if titles:
+        entries = gemma_natural.extract_entries(reply, body.message)
+        if entries:
             try:
                 games = await asyncio.wait_for(_all_games(), timeout=8)
             except Exception:
                 games = []
-            results = await gemma_natural.match_cards(titles, games)
+            matched = await gemma_natural.match_cards([e['title'] for e in entries], games)
+            results = gemma_natural.place_cards(entries, matched)
     except Exception as exc:
         log.warning("대화 게임 메타데이터 조회 실패: %s",safe_errors.describe(exc))
     return {"reply":reply,"results":results,"mode":body.mode}

@@ -80,3 +80,17 @@ def test_natural_chat_cards_never_replace_or_reorder_model_titles():
     results=asyncio.run(match_cards(titles,games,external=False))
     assert [r['game']['id'] for r in results]==['rdr','witcher']
     assert extract_titles('1. **Vigor** 스탯 올리세요.','엘든 링 초보 팁 알려줘')==[]
+
+
+def test_natural_cards_are_positioned_after_individual_descriptions():
+    from app.services.gemma_natural import extract_entries, match_cards, place_cards
+    reply = '평가 좋은 게임입니다.\n\n1. **엘든 링 (Elden Ring)**\n설명 첫째.\n\n2. **더 위쳐 3: 와일드 헌트 (The Witcher 3: Wild Hunt)**\n설명 둘째.\n\n3. **고스트 오브 쓰시마 (Ghost of Tsushima)**\n설명 셋째.\n\n4. **젤다의 전설 브레스 오브 더 와일드 (The Legend of Zelda: Breath of the Wild)**\n설명 넷째.\n\n혹시 더 필요하신가요?'
+    entries = extract_entries(reply, '평가 좋은 오픈월드 게임 추천')
+    assert [e['after_line'] for e in entries] == [3,6,9,12]
+    games = [{'id':'elden','title':'ELDEN RING'}, {'id':'witcher','title':'The Witcher 3: Wild Hunt - Complete Edition'}, {'id':'ghost','title':"Ghost of Tsushima DIRECTOR'S CUT"}, {'id':'wrong','title':'The Legend of Zelda: Tears of the Kingdom'}]
+    results=asyncio.run(match_cards([e['title'] for e in entries],games,external=False))
+    cards=place_cards(entries,results)
+    assert [c['game']['id'] for c in cards[:3]]==['elden','witcher','ghost']
+    assert cards[3]['unverified'] is True
+    assert cards[3]['game']['title']=='The Legend of Zelda: Breath of the Wild'
+    assert [c['after_line'] for c in cards]==[3,6,9,12]
