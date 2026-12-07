@@ -16,9 +16,9 @@ export function guidedActions(c) {
       const report = mode==='profile' ? c.report() : null;
       const profile = report ? {title:report.title,axes:report.axes,prefs:report.prefs,answers:(report.evidence||[]).slice(-35).map(e=>[e.question,e.answer])} : null;
       const contextHistory = history.slice(-12).map(m=>({
-        role:m.role,content:m.content + (m.results?.length ? '\n이전 추천: '+m.results.map(r=>r.game.title).join(', ') : '')
+        role:m.role,content:m.content
       }));
-      const {reply, results} = await request('/api/ai/chat-recommendation', {method:'POST',timeout:135000,body:{
+      const {reply, results} = await request('/api/ai/conversation', {method:'POST',timeout:150000,body:{
         message, history:contextHistory, mode, profile_context:profile
       }});
       if (!reply?.trim()) throw Error('AI 응답이 비어 있어요.');

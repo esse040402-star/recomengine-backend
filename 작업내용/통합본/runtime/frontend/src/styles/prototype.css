@@ -720,3 +720,19 @@ html[data-theme=dark] .ambient{background:radial-gradient(ellipse at 15% 5%,#00b
 /* 이메일 인증 완료 화면에서는 로그인 여부와 관계없이 로고를 표시 */
 body:not(.onboarding) .email-verified-layout .header-brand{display:block!important}
 .news-feed-v2 .news-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}.news-feed-v2 .news-card{border-radius:14px}.news-feed-v2 .news-content{padding:18px;display:flex;flex-direction:column;flex:1}.news-feed-v2 .news-content h3{font-size:19px;line-height:1.4;margin:10px 0}.news-feed-v2 .news-content .chip,.news-discount{align-self:flex-start}.news-feed-v2 .news-content p{margin:6px 0 12px;font-size:14px;line-height:1.5}.news-feed-v2 .market-actions{margin-top:auto;padding-top:12px;flex-wrap:wrap}.news-feed-v2 .market-price{display:flex;align-items:center;gap:10px;margin:8px 0}.news-feed-v2 .market-price del{color:#ef6a70;text-decoration:line-through;text-decoration-color:#ef4444;text-decoration-thickness:2px}.news-feed-v2 .market-price strong{font-size:24px;font-weight:800}.news-discount{background:#23774b;color:#fff;border-radius:6px;padding:5px 10px;font-weight:800;font-size:15px}.news-saving,.news-count,.news-meta,.news-source-status{color:var(--muted);font-size:13px}.news-feed-v2 .news-card img{aspect-ratio:460/215;object-fit:cover}.news-source-status{margin:0 0 20px;line-height:1.6}.news-count{margin-top:3px}.news-feed-v2 .news-feed-section{margin:28px 0 36px}
+
+/* Natural chat only: restore left/right conversation bubbles and compact game links. */
+.natural-chat{max-width:100%;width:100%;font-size:15px}
+.natural-chat .chat-thread-head{font-size:12px;color:var(--muted);padding:0 4px 10px}
+.natural-chat-thread{max-height:min(58vh,680px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 8px 12px}
+.natural-chat-thread .chat-turn{margin:12px 0}
+.natural-chat-thread .chat-user{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);padding:12px 16px;line-height:1.55;max-width:85%}
+.natural-ai-bubble{background:var(--surface);border:1px solid var(--line);border-radius:4px 19px 19px 19px;padding:16px 19px;max-width:94%;line-height:1.65;overflow-wrap:anywhere}
+.natural-ai-label{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--brand);font-weight:700;margin-bottom:8px}
+.natural-ai-label .i{width:15px;height:15px}
+.natural-ai-bubble .chat-answer h3{font-size:16px;margin:10px 0 3px}
+.natural-ai-bubble .chat-answer hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.natural-chat-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.natural-chat-cards .chat-result{text-decoration:none;border:1px solid var(--line);width:100%}
+.natural-chat-cards .chat-result img{width:88px;aspect-ratio:460/215;object-fit:cover}
+@media(max-width:720px){.natural-chat-cards{grid-template-columns:1fr}.natural-ai-bubble{max-width:100%;padding:12px}.natural-chat-thread{max-height:52vh}}
