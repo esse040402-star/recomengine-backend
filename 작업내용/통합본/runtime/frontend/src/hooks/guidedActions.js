@@ -13,12 +13,17 @@ export function guidedActions(c) {
     set({mode, history, pending:message});
     if (field) field.value='';
     try {
-      const profile = mode==='profile' ? c.report().evidence.slice(-35).map(e=>[e.question,e.answer]) : null;
-      const {reply} = await request('/api/ai/conversation', {method:'POST',timeout:135000,body:{
-        message, history:history.slice(-12), mode, profile_context:profile ? {answers:profile} : null
+      const report = mode==='profile' ? c.report() : null;
+      const profile = report ? {title:report.title,axes:report.axes,prefs:report.prefs,answers:(report.evidence||[]).slice(-35).map(e=>[e.question,e.answer])} : null;
+      const contextHistory = history.slice(-12).map(m=>({
+        role:m.role,content:m.content + (m.results?.length ? '\n이전 추천: '+m.results.map(r=>r.game.title).join(', ') : '')
+      }));
+      const {reply, results} = await request('/api/ai/chat-recommendation', {method:'POST',timeout:135000,body:{
+        message, history:contextHistory, mode, profile_context:profile
       }});
       if (!reply?.trim()) throw Error('AI 응답이 비어 있어요.');
-      if(epoch===c.requestEpoch.current)set({mode,history:[...history,{role:'user',content:message},{role:'assistant',content:reply}]});
+      const cards = Array.isArray(results) ? results.filter(r=>r?.game?.id && r.game.title) : [];
+      if(epoch===c.requestEpoch.current)set({mode,history:[...history,{role:'user',content:message},{role:'assistant',content:reply,results:cards}]});
     } catch(e) {
       if(epoch===c.requestEpoch.current)set({mode,history,failed:message,error:e.message});
     } finally { c.aiBusyRef.current=false; }
