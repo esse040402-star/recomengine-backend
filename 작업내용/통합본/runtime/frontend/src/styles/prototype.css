@@ -743,3 +743,8 @@ body:not(.onboarding) .email-verified-layout .header-brand{display:block!importa
 .natural-inline-card .chat-result img{width:105px;aspect-ratio:460/215;object-fit:cover}
 .natural-inline-card .chat-result strong{font-size:14px;white-space:normal}
 .natural-inline-card div.chat-result{cursor:default}
+
+/* Keep the chat-mode prompt and onboarding/profile entry points local to their screens. */
+.chat-mode-required{width:100%;text-align:center;color:var(--brand);font-size:14px;font-weight:650;margin:0}
+.quick-home-action{display:flex;justify-content:center;margin:32px auto 0}
+.profile-ai-survey-note{font-size:13px;color:var(--muted);margin-top:12px}

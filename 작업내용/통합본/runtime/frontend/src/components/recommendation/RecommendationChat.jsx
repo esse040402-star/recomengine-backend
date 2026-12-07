@@ -7,7 +7,7 @@ export function recommendationChat(ctx) {
 }
 export function guidedChatBody(ctx) {
   const c = ctx.guidedChat;
-  if (!c) return <div className={"chat-paths"} role={"group"} aria-label={"추천 방식 선택"}><>{ctx.btn(<>{ctx.icon('Fingerprint')}{'내 플레이 성향 반영해서 추천받기'}</>, 'guided-mode', 'btn', 'data-value="profile"')}{ctx.btn(<>{ctx.icon('Sparkles')}{'데이터 반영 없이 추천받기'}</>, 'guided-mode', 'btn', 'data-value="fresh"')}</></div>;
+  if (!c) return <div className={"chat-paths"} role={"group"} aria-label={"추천 방식 선택"}><>{ctx.btn(<>{ctx.icon('Fingerprint')}{'내 플레이 성향 반영해서 추천받기'}</>, 'guided-mode', 'btn', 'data-value="profile"')}{ctx.btn(<>{ctx.icon('Sparkles')}{'데이터 반영 없이 추천받기'}</>, 'guided-mode', 'btn', 'data-value="fresh"')}</>{ctx.chatModeRequired && <p className="chat-mode-required" role="alert">위의 두 추천 방식 중 하나를 선택해 주세요.</p>}</div>;
   return <ChatThread ctx={ctx} chat={c}/>;
 }
 

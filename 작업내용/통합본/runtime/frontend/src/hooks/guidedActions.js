@@ -1,7 +1,7 @@
 import {request} from '../services/transport.js';
 
 export function guidedActions(c) {
-  const set = guidedChat => c.setUI({guidedChat});
+  const set = guidedChat => c.setUI({guidedChat,chatModeRequired:false});
   const send = async (mode, value) => {
     const field = c.fields.current['recommendation-input'];
     const message = (value ?? field?.value ?? '').trim();
@@ -30,7 +30,16 @@ export function guidedActions(c) {
   };
   return {
     'guided-mode':({value})=>send(value==='profile'?'profile':'conversation'),
-    'chat-send':()=>send(c.guidedChat?.mode||'conversation'),
+    'chat-send':()=>{
+      const mode=c.guidedChat?.mode;
+      if(!mode){
+        if(c.fields.current['recommendation-input']?.value?.trim()){
+          c.setUI({chatModeRequired:true});
+        }
+        return;
+      }
+      return send(mode);
+    },
     'guided-retry':()=>send(c.guidedChat.mode,c.guidedChat.failed),
     'guided-reset':()=>{c.requestEpoch.current++;set(null)}
   };

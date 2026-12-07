@@ -97,7 +97,7 @@ export function surveyActions(c) {
                     c.toast('추천은 표시되었지만 서버 저장에 실패했어요. 다시 확인이 필요합니다.');
                 });
         },
-        'pause': () => { if(c.generationBusy)return; c.goto('home'); c.toast('답변을 저장했어요. 이어서 진행할 수 있습니다.'); },
+        'pause': ({kind}={}) => { if(c.generationBusy)return; if(kind==='deep'){c.setUI({profileTab:'play-profile'});c.goto('profile');}else c.goto('home'); c.toast('답변을 저장했어요. 이어서 진행할 수 있습니다.'); },
         'retake': ({ kind }) => c.showDialog('retake', { kind }),
         'confirm-retake': ({ kind }) => { c.closeDialog(); if (kind === 'deep') { const drafts = { ...c.state.drafts }; delete drafts.deep; patch({ drafts }); c.goto('deep-intro'); } else start(kind, true); },
         'generate': async () => {
@@ -114,9 +114,9 @@ export function surveyActions(c) {
             }catch(error){if(epoch===c.requestEpoch.current)c.setUI({generationError:error.message});}
             finally{c.aiBusyRef.current=false;c.setUI({generationBusy:false});}
         },
-        'cancel-generation':()=>{c.requestEpoch.current++;c.setUI({generationError:null});c.goto('home');},
+        'cancel-generation':()=>{c.requestEpoch.current++;c.setUI({generationError:null,profileTab:'play-profile'});c.goto('profile');},
 
-        'confirm-restart': () => { patch({ track: null, quick: null, deep: null, preference: null, drafts: {}, filters: {}, bannerDismissed: false }); c.requestEpoch.current++; c.setUI({ guidedChat: null, forceOnboarding: true }); c.closeDialog(); c.goto('welcome'); c.toast('첫 7문항부터 다시 시작할 수 있어요.'); }
+        'confirm-restart': () => { patch({ track: null, quick: null, deep: null, preference: null, drafts: {}, filters: {}, bannerDismissed: false }); c.requestEpoch.current++; c.setUI({ guidedChat: null, chatModeRequired:false, forceOnboarding: true }); c.closeDialog(); c.goto('welcome'); c.toast('첫 7문항부터 다시 시작할 수 있어요.'); }
     };
 }
 

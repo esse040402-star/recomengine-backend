@@ -15,7 +15,7 @@ test('free chat uses natural conversation API, keeps cards and passes original r
       sent.push(JSON.parse(opt.body));
       return Response.json({ready:true,reply:'**Example** 추천합니다',results:[{game:{id:'steam-1',title:'Example'},reason:'설명'}]});
     };
-    await guidedActions(ctx)['chat-send']();
+    await guidedActions(ctx)['guided-mode']({value:'fresh'});
     assert.equal(ui.history[1].results[0].game.title,'Example');
     assert.equal(sent[0].profile_context,null);
     field.value='그 게임은 빼줘';
@@ -40,4 +40,52 @@ test('profile mode sends actual axes and preferences without starting a survey',
     assert.deepEqual(payload.profile_context.axes,[1,2,3,4,5,6]);
     assert.deepEqual(payload.profile_context.prefs,{platforms:['pc']});
   }finally{globalThis.fetch=priorFetch;}
+});
+
+
+test('enter before choosing a recommendation mode preserves input and blocks AI request',async()=>{
+  const previous=globalThis.fetch;
+  const field={value:'평가 좋은 게임 추천',focus(){}};
+  const calls=[];
+  let ui={guidedChat:null};
+  const ctx={fields:{current:{'recommendation-input':field}},aiBusyRef:{current:false},requestEpoch:{current:0},
+    setUI(patch){ui={...ui,...patch};ctx.guidedChat=ui.guidedChat;},
+    report(){throw Error('unexpected profile access');}};
+  try{
+    globalThis.fetch=async(path,opt)=>{calls.push(JSON.parse(opt.body));return Response.json({reply:'추천',results:[]});};
+    await guidedActions(ctx)['chat-send']();
+    assert.equal(calls.length,0);
+    assert.equal(ui.chatModeRequired,true);
+    assert.equal(field.value,'평가 좋은 게임 추천');
+    assert.equal(ui.guidedChat,null);
+    await guidedActions(ctx)['guided-mode']({value:'fresh'});
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].message,'평가 좋은 게임 추천');
+    assert.equal(calls[0].mode,'conversation');
+    assert.equal(ui.chatModeRequired,false);
+    assert.equal(field.value,'');
+    guidedActions(ctx)['guided-reset']();
+    field.value='새 질문';
+    await guidedActions(ctx)['chat-send']();
+    assert.equal(calls.length,1);
+    assert.equal(ui.chatModeRequired,true);
+  }finally{globalThis.fetch=previous;}
+});
+
+test('mode can be chosen before typing, without sending an empty message',async()=>{
+  const previous=globalThis.fetch;
+  let state={guidedChat:null};
+  const field={value:'',focus(){}};
+  const ctx={fields:{current:{'recommendation-input':field}},aiBusyRef:{current:false},requestEpoch:{current:0},
+    setUI(patch){state={...state,...patch};ctx.guidedChat=state.guidedChat;},report:()=>({evidence:[]})};
+  try{
+    let count=0;
+    globalThis.fetch=async()=>{count++;return Response.json({reply:'답변',results:[]});};
+    await guidedActions(ctx)['guided-mode']({value:'profile'});
+    assert.equal(state.guidedChat.mode,'profile');
+    assert.equal(count,0);
+    field.value='추천';
+    await guidedActions(ctx)['chat-send']();
+    assert.equal(count,1);
+  }finally{globalThis.fetch=previous;}
 });
